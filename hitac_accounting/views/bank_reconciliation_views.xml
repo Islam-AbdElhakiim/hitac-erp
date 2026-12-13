@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bank_statement_line_list" model="ir.ui.view">
+        <field name="name">account.bank.statement.line.list.hitac</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="arch" type="xml">
+            <list editable="top" decoration-muted="is_reconciled" decoration-bf="not is_reconciled" default_order="date desc, id desc">
+                <field name="date" readonly="is_reconciled"/>
+                <field name="journal_id" options="{'no_create': True}" readonly="id" column_invisible="context.get('default_journal_id')"/>
+                <field name="payment_ref" string="Label" required="1" readonly="is_reconciled"/>
+                <field name="partner_id" readonly="is_reconciled"/>
+                <field name="statement_id" optional="hide" readonly="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" column_invisible="1"/>
+                <field name="amount" sum="Total" readonly="is_reconciled"/>
+                <field name="amount_residual" string="To Reconcile" optional="show" readonly="1"/>
+                <field name="is_reconciled" column_invisible="1"/>
+                <field name="move_id" optional="hide" readonly="1"/>
+                <button name="action_hitac_reconcile" type="object" string="Reconcile" class="btn-primary btn-sm"
+                        icon="fa-check" invisible="is_reconciled or not id"/>
+                <button name="action_hitac_undo_reconciliation" type="object" string="Undo" class="btn-secondary btn-sm"
+                        icon="fa-undo" invisible="not is_reconciled"
+                        confirm="Remove the reconciliation of this transaction?"/>
+                <button name="action_open_move" type="object" title="Journal Entry" icon="fa-external-link" invisible="not id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_bank_statement_line_search" model="ir.ui.view">
+        <field name="name">account.bank.statement.line.search.hitac</field>
+        <field name="model">account.bank.statement.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_ref"/>
+                <field name="partner_id"/>
+                <field name="journal_id"/>
+                <field name="amount"/>
+                <filter name="not_reconciled" string="To Reconcile" domain="[('is_reconciled', '=', False)]"/>
+                <filter name="reconciled" string="Reconciled" domain="[('is_reconciled', '=', True)]"/>
+                <separator/>
+                <filter name="inbound" string="Receipts" domain="[('amount', '&gt;', 0)]"/>
+                <filter name="outbound" string="Payments" domain="[('amount', '&lt;', 0)]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_journal" string="Journal" context="{'group_by': 'journal_id'}"/>
+                    <filter name="group_statement" string="Statement" context="{'group_by': 'statement_id'}"/>
+                    <filter name="group_date" string="Date" context="{'group_by': 'date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_bank_statement_line" model="ir.actions.act_window">
+        <field name="name">Bank Reconciliation</field>
+        <field name="res_model">account.bank.statement.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_bank_statement_line_list"/>
+        <field name="search_view_id" ref="view_bank_statement_line_search"/>
+        <field name="context">{'search_default_not_reconciled': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No bank transaction to reconcile</p>
+            <p>Add the transactions of your bank statements here (or import them from a CSV / Excel
+               file), then reconcile each one with the open invoices, bills and payments.</p>
+        </field>
+    </record>
+
+    <!-- Wizard -->
+</odoo>

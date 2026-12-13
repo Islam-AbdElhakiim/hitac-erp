@@ -11,6 +11,89 @@
             </xpath>
             <!-- Individual/Company is now derived from hitac_type (see _onchange_hitac_type) -->
             <xpath expr="//field[@name='company_type']" position="replace"/>
+
+            <!-- WhatsApp under Phone, in the header block -->
+            <xpath expr="//sheet/div[hasclass('mb8')]//field[@name='phone']/.." position="after">
+                <div class="d-flex align-items-baseline w-md-50">
+                    <i class="fa fa-fw me-1 fa-whatsapp text-primary" title="WhatsApp"/>
+                    <field name="whatsapp" class="w-100" widget="phone" placeholder="WhatsApp"/>
+                </div>
+            </xpath>
+
+            <xpath expr="//sheet/group//field[@name='category_id']" position="after">
+                <field name="hitac_priority" widget="radio" options="{'horizontal': true}"/>
+                <field name="hitac_verification_status"/>
+                <field name="hitac_source"/>
+                <field name="hitac_source_url" widget="url"/>
+                <!-- Contacts follow their company's list, so it is only set on the company itself. -->
+                <field name="hitac_allowed_user_ids" widget="many2many_avatar_user"
+                       invisible="parent_id" groups="hitac_base.group_hitac_admin,hitac_base.group_sys_admin"
+                       placeholder="Everyone"/>
+            </xpath>
+
+            <!-- WhatsApp on the company's "Contacts" tab: card and sub-form -->
+            <xpath expr="//field[@name='child_ids']//kanban//field[@name='phone']" position="after">
+                <field name="whatsapp"/>
+            </xpath>
+            <xpath expr="//field[@name='child_ids']//form//field[@name='phone']/.." position="after">
+                <div class="d-flex align-items-baseline">
+                    <i class="fa fa-fw me-1 fa-whatsapp text-primary" title="WhatsApp"/>
+                    <field name="whatsapp" widget="phone" class="w-100" placeholder="WhatsApp"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_tree_hitac" model="ir.ui.view">
+        <field name="name">hitac.res.partner.list.inherit</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='phone']" position="after">
+                <field name="whatsapp" optional="hide"/>
+                <field name="hitac_priority" optional="hide"/>
+                <field name="hitac_source" optional="hide"/>
+                <field name="hitac_allowed_user_ids" widget="many2many_avatar_user" optional="hide"
+                       groups="hitac_base.group_hitac_admin,hitac_base.group_sys_admin"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_hitac" model="ir.ui.view">
+        <field name="name">hitac.res.partner.search.inherit</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <!-- anchored on email: phone_validation replaces the phone field here -->
+            <xpath expr="//field[@name='email']" position="after">
+                <field name="whatsapp"/>
+                <field name="hitac_source"/>
+            </xpath>
+            <xpath expr="//filter[@name='type_company']" position="after">
+                <separator/>
+                <filter string="Priority A" name="hitac_priority_a" domain="[('hitac_priority', '=', 'A')]"/>
+                <filter string="Priority B" name="hitac_priority_b" domain="[('hitac_priority', '=', 'B')]"/>
+                <filter string="Priority C" name="hitac_priority_c" domain="[('hitac_priority', '=', 'C')]"/>
+                <separator/>
+                <filter string="Restricted Visibility" name="hitac_restricted"
+                        domain="[('hitac_allowed_user_ids', '!=', False)]"
+                        groups="hitac_base.group_hitac_admin,hitac_base.group_sys_admin"/>
+            </xpath>
+            <xpath expr="//group[@name='group_by']" position="inside">
+                <filter name="group_hitac_priority" string="Priority" context="{'group_by': 'hitac_priority'}"/>
+                <filter name="group_hitac_source" string="Source" context="{'group_by': 'hitac_source'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_country_form_hitac" model="ir.ui.view">
+        <field name="name">hitac.res.country.form.inherit</field>
+        <field name="model">res.country</field>
+        <field name="inherit_id" ref="base.view_country_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='code']" position="after">
+                <field name="hitac_alias_names" placeholder="e.g. UAE, U.A.E., Emirates"/>
+            </xpath>
         </field>
     </record>
 

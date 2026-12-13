@@ -51,29 +51,88 @@
     </record>
 
     <!-- ======================================================
-         RESTRICT: Companies (Settings > Users & Companies) — Admin only
+         RESTRICT: Configuration / Technical menus of the standard apps
+         behind the Hitac apps — System Admin only (Invoicing, Contacts and
+         Settings > Technical are restricted above / in invoicing_menus.xml;
+         Email Marketing's is in hitac_marketing). Hiding the parent hides
+         everything under it.
     ====================================================== -->
-    <record id="base.menu_action_res_company_form" model="ir.ui.menu">
+    <!-- Hitac Calendar > Configuration -->
+    <record id="calendar.calendar_menu_config" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Hitac Connect > Configuration -->
+    <record id="mail.menu_configuration" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Hitac Connect > Technical -->
+    <record id="mail.discuss_technical" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Hitac Reports > Configuration -->
+    <record id="spreadsheet_dashboard.spreadsheet_dashboard_menu_configuration" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Sales > Configuration -->
+    <record id="sale.menu_sale_config" model="ir.ui.menu">
         <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
     </record>
 
     <!-- ======================================================
-         SHOW: "Groups" (Settings > Users & Companies) without needing
-         Developer Mode. Natively gated on base.group_no_one alone, and
-         that group's effect is *always* additionally conditioned on
-         debug mode being active — regardless of membership — so simply
-         granting group_no_one (done in hitac_groups.xml) wasn't enough.
-         Adding our own groups here works normally, with no such
-         condition; group_no_one itself is kept (Command.link, not set)
-         so the default developer-mode behavior for everyone else is
-         unaffected.
+         RESTRICT: Companies (Settings > Users & Companies) — System Admin
+         and Hitac Admin
     ====================================================== -->
+    <record id="base.menu_action_res_company_form" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin'), ref('hitac_base.group_hitac_admin')])]" />
+    </record>
+
+    <!-- ======================================================
+         RESTRICT: everything risky in the Settings app — System Admin
+         only. Hitac Admins keep the Settings app (see base.menu_administration
+         above) for: Users & Companies > Users and Companies, Translations >
+         Languages, and Units of Measure (added below). Technical is
+         restricted above.
+         Command.set replaces the menus' own groups (e.g. group_no_one), so
+         developer mode does not bring them back for anyone else.
+    ====================================================== -->
+    <!-- General Settings (two entries: base_setup's and base's) -->
+    <record id="base_setup.menu_config" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <record id="base.menu_config" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Users & Companies > Groups (access rights) -->
     <record id="base.menu_action_res_groups" model="ir.ui.menu">
-        <field name="group_ids" eval="[
-            Command.link(ref('base.group_no_one')),
-            Command.link(ref('hitac_base.group_sys_admin')),
-            Command.link(ref('hitac_base.group_hitac_admin'))
-        ]" />
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Users & Companies > Privileges -->
+    <record id="base.menu_action_res_groups_privilege" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Translations: visible to Hitac Admins only for Languages; its
+         technical entries stay System Admin only -->
+    <record id="base.menu_translation" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin'), ref('hitac_base.group_hitac_admin')])]" />
+    </record>
+    <record id="base.menu_translation_export" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <record id="base.menu_translation_app" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
+    </record>
+    <!-- Units of Measure: Odoo only lists them under Sales > Configuration,
+         and the standard Sales app is archived here, so give them a place
+         in Settings (same screen as Sales' "Units & Packagings"). -->
+    <menuitem id="menu_hitac_settings_uom"
+              name="Units of Measure"
+              parent="base.menu_administration"
+              action="uom.product_uom_form_action"
+              sequence="3"
+              groups="hitac_base.group_sys_admin,hitac_base.group_hitac_admin"/>
+    <!-- Custom Shortcuts -->
+    <record id="base.menu_administration_shortcut" model="ir.ui.menu">
+        <field name="group_ids" eval="[Command.set([ref('hitac_base.group_sys_admin')])]" />
     </record>
 
     <!-- ======================================================
@@ -81,6 +140,8 @@
     ====================================================== -->
     <record id="mail.menu_root_discuss" model="ir.ui.menu">
         <field name="name">Hitac Connect</field>
+        <!-- top of the menu, after Hitac Calendar; see hitac_sales/views/menus.xml -->
+        <field name="sequence" eval="5"/>
     </record>
 
     <!-- ======================================================
@@ -102,6 +163,7 @@
     ====================================================== -->
     <record id="calendar.mail_menu_calendar" model="ir.ui.menu">
         <field name="name">Hitac Calendar</field>
+        <!-- top of the menu; see hitac_sales/views/menus.xml -->
         <field name="sequence" eval="1"/>
     </record>
 
@@ -110,6 +172,7 @@
     ====================================================== -->
     <record id="contacts.menu_contacts" model="ir.ui.menu">
         <field name="name">Hitac Contact list</field>
+        <field name="sequence" eval="13"/>
     </record>
 
     <!-- ======================================================

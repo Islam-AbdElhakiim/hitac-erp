@@ -340,3 +340,62 @@ msgstr "الموقع الإلكتروني:"
 #: model_terms:ir.ui.view,arch_db:hitac_base.report_hitac_invoice_document
 msgid "هيتاك للتجارة"
 msgstr "هيتاك للتجارة"
+
+#. module: hitac_base
+#: model:res.groups.privilege,name:hitac_base.privilege_hitac_contacts_visibility
+msgid "Companies Visibility"
+msgstr "رؤية الشركات"
+
+#. module: hitac_base
+#: model:ir.model.fields,help:hitac_base.field_res_users__hitac_visible_partner_ids
+msgid "Companies whose visibility is restricted and that this user is allowed to see. Companies with an empty \"Visible To\" list are visible to everyone anyway."
+msgstr "الشركات المقيدة التي يُسمح لهذا المستخدم برؤيتها. الشركات التي قائمة \"مرئية لـ\" فيها فارغة تكون مرئية للجميع."
+
+#. module: hitac_base
+#: model:ir.model.fields,help:hitac_base.field_res_partner__hitac_allowed_user_ids model:ir.model.fields,help:hitac_base.field_res_users__hitac_allowed_user_ids
+msgid "Employees allowed to see this company and its contacts. Leave empty to make it visible to every employee."
+msgstr "الموظفون المسموح لهم برؤية هذه الشركة وجهات الاتصال التابعة لها. اتركها فارغة لتكون مرئية لكل الموظفين."
+
+#. module: hitac_base
+#: model_terms:ir.ui.view,arch_db:hitac_base.view_partner_form_hitac
+msgid "Everyone"
+msgstr "الجميع"
+
+#. module: hitac_base
+#: model:ir.module.category,name:hitac_base.module_category_hitac_contacts
+msgid "Hitac Contacts"
+msgstr "جهات اتصال هيتاك"
+
+#. module: hitac_base
+#: model_terms:ir.ui.view,arch_db:hitac_base.view_res_partner_filter_hitac
+msgid "Restricted Visibility"
+msgstr "رؤية مقيدة"
+
+#. module: hitac_base
+#: model_terms:ir.ui.view,arch_db:hitac_base.view_users_form_hitac
+msgid ""
+"Restricted companies this user can see (with their contacts).\n"
+"                        Companies whose \"Visible To\" list is empty are visible to every employee."
+msgstr ""
+"الشركات المقيدة التي يمكن لهذا المستخدم رؤيتها (مع جهات الاتصال التابعة لها).\n"
+"                        الشركات التي قائمة \"مرئية لـ\" فيها فارغة تكون مرئية لكل الموظفين."
+
+#. module: hitac_base
+#: model:res.groups,name:hitac_base.group_hitac_partner_see_all
+msgid "See All Companies"
+msgstr "رؤية كل الشركات"
+
+#. module: hitac_base
+#: model:ir.model.fields,field_description:hitac_base.field_res_users__hitac_visible_partner_ids model_terms:ir.ui.view,arch_db:hitac_base.view_users_form_hitac
+msgid "Visible Companies"
+msgstr "الشركات المسموح برؤيتها"
+
+#. module: hitac_base
+#: model:ir.model.fields,field_description:hitac_base.field_res_partner__hitac_allowed_user_ids model:ir.model.fields,field_description:hitac_base.field_res_users__hitac_allowed_user_ids
+msgid "Visible To"
+msgstr "مرئية لـ"
+
+#. module: hitac_base
+#: model:ir.module.category,description:hitac_base.module_category_hitac_contacts
+msgid "Which companies each employee can see"
+msgstr "الشركات التي يمكن لكل موظف رؤيتها"

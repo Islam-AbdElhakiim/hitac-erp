@@ -11,11 +11,17 @@ DEFAULT_VALIDITY_NOTE = 'Validity of Pro-forma invoice: three (3) days from date
 # Mirrors base Odoo's use of state == 'sale', which no longer exists here.
 CONFIRMED_STATES = ('confirmed', 'supply', 'production', 'shipping', 'departed', 'paid')
 
+# States in which an invoice can be created (Create Invoice button and the
+# invoicing wizard, see wizard override in sale_advance_payment_inv.py).
+INVOICEABLE_STATES = ('confirmed', 'production')
+
 
 HITAC_STATES = [
     ('quotation', 'Quotation'),
     ('proforma', 'Pro-forma'),
-    ('confirmed', 'Confirmed'),
+    # 'Confirm': the order waits here for confirmation; it is confirmed when it
+    # leaves this status ("Confirm Order" -> Production, which emails the customer).
+    ('confirmed', 'Confirm'),
     ('supply', 'Supply'),
     ('production', 'Production'),
     ('shipping', 'Shipping'),
@@ -67,6 +73,7 @@ class SaleOrder(models.Model):
     lc_issued = fields.Boolean(string='LC Issued', tracking=True)
     lc_document = fields.Binary(string='LC Document', attachment=True)
     lc_document_filename = fields.Char(string='LC Document Name')
+    lc_notes = fields.Text(string='LC Notes')
 
     # -------------------------------------------------------------------------
     # Pro-forma / printable document fields
@@ -211,8 +218,116 @@ class SaleOrder(models.Model):
     # State transition actions
     # -------------------------------------------------------------------------
 
+    # -------------------------------------------------------------------------
+    # Customer emails sent by the header's primary buttons. Each "send" action
+    # checks the order, emails the customer (posted in the chatter and sent
+    # right away, the same path as base sale's own order emails) and moves the
+    # order on using the plain transition below it. The plain transitions
+    # (action_send_proforma, action_confirm_order, action_to_production, ...)
+    # never email; the header dropdowns offer them as "(no email)" entries.
+    # -------------------------------------------------------------------------
+
+    def _hitac_check_customer_email(self):
+        for order in self:
+            if not order.partner_id.email:
+                raise UserError(_(
+                    'The customer "%s" has no email address. '
+                    'Add one on the customer, or use the "(no email)" option in the button\'s dropdown.',
+                    order.partner_id.display_name,
+                ))
+
+    def _hitac_email_customer(self, template_xmlid):
+        template = self.env.ref(template_xmlid)
+        for order in self:
+            order.with_context(force_send=True).message_post_with_source(
+                template,
+                email_layout_xmlid='mail.mail_notification_layout_with_responsible_signature',
+                subtype_xmlid='mail.mt_comment',
+            )
+
+    def _hitac_check_state(self, state, message):
+        if any(order.state != state for order in self):
+            raise UserError(message)
+
+    def action_send_quotation(self):
+        """Quotation → Pro-forma (export only), emailing the quotation PDF.
+        Sent before the state change so the attached document is still the
+        Quotation."""
+        if any(order.order_type != 'export' for order in self):
+            raise UserError(_('Pro-forma invoices are only applicable to Export orders.'))
+        self._hitac_check_state('quotation', _('Only a Quotation can be sent.'))
+        self._hitac_check_customer_email()
+        self._hitac_email_customer('hitac_sales.email_template_hitac_quotation')
+        self.action_send_proforma()
+
+    def action_send_proforma_and_confirm(self):
+        """Pro-forma → Confirm (export only), emailing the pro-forma invoice
+        PDF. Sent before the state change so the attached document is still
+        the Pro-forma Invoice."""
+        if any(order.order_type != 'export' for order in self):
+            raise UserError(_('Pro-forma invoices are only applicable to Export orders.'))
+        self._hitac_check_state('proforma', _('Only a Pro-forma order can be sent.'))
+        self._hitac_check_customer_email()
+        self._hitac_email_customer('hitac_sales.email_template_hitac_proforma')
+        self.action_confirm_order()
+
+    def action_send_order_confirmation(self):
+        """Confirm (no supply needed) or Supply → Production: this is where the
+        order gets confirmed. Emails the customer that the order is confirmed
+        and production has started
+        (sales order PDF attached)."""
+        self._hitac_check_customer_email()
+        self.action_to_production()
+        self._hitac_email_customer('hitac_sales.email_template_hitac_order_confirmed')
+
+    def action_send_shipping_notice(self):
+        """Production → Shipping, emailing the customer that production is
+        complete and shipping has begun."""
+        self._hitac_check_customer_email()
+        self.action_to_shipping()
+        self._hitac_email_customer('hitac_sales.email_template_hitac_shipping')
+
+    def action_send_departed_notice(self):
+        """Shipping → Departed, emailing the customer that the order has been
+        shipped and departed."""
+        self._hitac_check_customer_email()
+        self.action_to_departed()
+        self._hitac_email_customer('hitac_sales.email_template_hitac_departed')
+
+    def action_send_paid_thanks(self):
+        """Departed → Paid, emailing the customer a thank-you with the order's
+        full history. Sent after the state change so the history ends with
+        Paid."""
+        self._hitac_check_customer_email()
+        self.action_to_paid()
+        self._hitac_email_customer('hitac_sales.email_template_hitac_paid_thanks')
+
+    def get_hitac_status_history(self):
+        """[(status label, datetime)] for the order's journey, oldest first:
+        creation, then every status change recorded in the chatter.
+        Public (no leading underscore) because mail templates cannot call
+        private methods."""
+        self.ensure_one()
+        history = [(dict(HITAC_STATES)['quotation'], self.create_date)]
+        trackings = self.env['mail.tracking.value'].sudo().search([
+            ('mail_message_id.model', '=', self._name),
+            ('mail_message_id.res_id', '=', self.id),
+            ('field_id.name', '=', 'state'),
+        ], order='id')
+        # status labels are stored as text: show older entries under today's names
+        renamed = {'Confirmed': dict(HITAC_STATES)['confirmed']}
+        history += [(renamed.get(t.new_value_char, t.new_value_char), t.mail_message_id.date) for t in trackings]
+        # Status changes are written to the chatter at the end of the
+        # transaction, so a change made in this same click (e.g. -> Paid right
+        # before the thank-you email) is not recorded yet: add it.
+        current = dict(HITAC_STATES).get(self.state)
+        if history[-1][0] != current:
+            history.append((current, fields.Datetime.now()))
+        return history
+
     def action_send_proforma(self):
-        """Quotation → Pro-forma (export orders only)."""
+        """Quotation → Pro-forma (export orders only), without sending an email.
+        "Send Quotation" (action_send_quotation) is the normal path."""
         for order in self:
             if order.order_type != 'export':
                 raise UserError(_('Pro-forma invoices are only applicable to Export orders.'))
@@ -222,25 +337,27 @@ class SaleOrder(models.Model):
 
     def action_confirm_order(self):
         """
-        Quotation → Confirmed  (Local orders)
-        Pro-forma → Confirmed  (Export orders)
+        Quotation → Confirm  (Local orders)
+        Pro-forma → Confirm  (Export orders)
+        Moves the order into Confirm status; it is actually confirmed when it
+        leaves that status (action_send_order_confirmation).
         """
         for order in self:
             is_local_ready = order.order_type == 'local' and order.state == 'quotation'
             is_export_ready = order.order_type == 'export' and order.state == 'proforma'
             if not (is_local_ready or is_export_ready):
                 raise UserError(_(
-                    "Cannot confirm this order.\n"
-                    "Local orders must be in 'Quotation' state.\n"
-                    "Export orders must be in 'Pro-forma' state."
+                    "Cannot move this order to Confirm.\n"
+                    "Local orders must be in 'Quotation' status.\n"
+                    "Export orders must be in 'Pro-forma' status."
                 ))
             order.write({'state': 'confirmed'})
 
     def action_to_supply(self):
-        """Confirmed → Supply (only when supply is required)."""
+        """Confirm → Supply (only when supply is required)."""
         for order in self:
             if order.state != 'confirmed':
-                raise UserError(_('Only a Confirmed order can move to Supply.'))
+                raise UserError(_('Only an order in Confirm status can move to Supply.'))
             if not order.is_supply_required:
                 raise UserError(_(
                     'Supply is not required for this order. '
@@ -250,7 +367,7 @@ class SaleOrder(models.Model):
 
     def action_to_production(self):
         """
-        Confirmed → Production  (when supply is NOT required)
+        Confirm   → Production  (when supply is NOT required)
         Supply    → Production  (after supply is complete)
         """
         for order in self:
@@ -260,7 +377,7 @@ class SaleOrder(models.Model):
                     'Please use "To Supply" first.'
                 ))
             if order.state not in ('confirmed', 'supply'):
-                raise UserError(_('Order must be in Confirmed or Supply state to move to Production.'))
+                raise UserError(_('Order must be in Confirm or Supply status to move to Production.'))
             if order.state == 'supply' and not order.supply_order_ids:
                 raise UserError(_('Link at least one Supply Order before moving to Production.'))
             order.write({'state': 'production'})
@@ -287,12 +404,12 @@ class SaleOrder(models.Model):
             order.write({'state': 'paid'})
 
     def action_reset_to_draft(self):
-        """Reset a Quotation, Pro-forma, Confirmed, or Cancelled order back
+        """Reset a Quotation, Pro-forma, Confirm, or Cancelled order back
         to Quotation (soft undo / reactivation) — also re-opens the order
-        lines for editing, since they're locked from Confirmed onward."""
+        lines for editing, since they're locked from Confirm onward."""
         for order in self:
             if order.state not in ('quotation', 'proforma', 'confirmed', 'cancelled'):
-                raise UserError(_('Only a Quotation, Pro-forma, Confirmed, or Cancelled order can be reset.'))
+                raise UserError(_('Only a Quotation, Pro-forma, Confirm, or Cancelled order can be reset.'))
             order.write({'state': 'quotation'})
 
     def action_cancel_order(self):
@@ -339,12 +456,12 @@ class SaleOrder(models.Model):
         for order in self:
             if order.state not in ('quotation', 'cancelled'):
                 raise UserError(_(
-                    "You cannot delete a Pro-forma or a confirmed sales order. "
+                    "You can only delete an order in Quotation or Cancelled status. "
                     "You must first cancel it."
                 ))
 
     def action_reset_to_confirmed(self):
-        """Supply → Confirmed, or Production → Confirmed when this order
+        """Supply → Confirm, or Production → Confirm when this order
         skipped Supply (soft undo; order lines stay locked, this is not a
         return to editable Quotation). When Production was reached via
         Supply, use action_reset_to_supply() instead — that's the order's
@@ -354,7 +471,7 @@ class SaleOrder(models.Model):
             if not valid:
                 raise UserError(_(
                     'Only a Supply order, or a Production order that did not go through Supply, '
-                    'can be reset to Confirmed.'
+                    'can be reset to Confirm.'
                 ))
             order.write({'state': 'confirmed'})
 
@@ -365,7 +482,7 @@ class SaleOrder(models.Model):
             if order.state != 'production':
                 raise UserError(_('Only a Production order can be reset to Supply.'))
             if not order.is_supply_required:
-                raise UserError(_('This order did not go through Supply. Use "Reset to Confirmed" instead.'))
+                raise UserError(_('This order did not go through Supply. Use "Reset to Confirm" instead.'))
             order.write({'state': 'supply'})
 
     def action_reset_to_production(self):
@@ -437,7 +554,7 @@ class SaleOrderLine(models.Model):
         which never matches under hitac_sales' own state field). This one
         runs the opposite direction from the order-level ondelete fix above:
         it was too PERMISSIVE rather than too restrictive — it silently
-        never blocked deleting a line via API/RPC even on a Confirmed+
+        never blocked deleting a line via API/RPC even on a Confirm+
         order. The order_line widget's own readonly (see views) already
         stops this in the UI, but this closes the same gap at the model
         level for anything that bypasses the form."""

@@ -28,6 +28,19 @@ class ResUsers(models.Model):
     # groups; a user's actual permissions still come from group_ids.
     hitac_department = fields.Selection(HITAC_DEPARTMENTS, string='Department')
 
+    # Reverse side of res.partner.hitac_allowed_user_ids (same relation
+    # table), so access can be granted company-by-company on the partner
+    # form or user-by-user here.
+    hitac_visible_partner_ids = fields.Many2many(
+        'res.partner',
+        'hitac_partner_allowed_user_rel', 'user_id', 'partner_id',
+        string='Visible Companies',
+        domain=[('is_company', '=', True), ('parent_id', '=', False)],
+        groups='hitac_base.group_hitac_admin,hitac_base.group_sys_admin',
+        help="Companies whose visibility is restricted and that this user is allowed to see. "
+             "Companies with an empty \"Visible To\" list are visible to everyone anyway.",
+    )
+
     def _hitac_clear_group_caches(self):
         # has_group()/_get_group_ids() are @tools.ormcache'd at the
         # registry level, independent of the SQL transaction. A savepoint

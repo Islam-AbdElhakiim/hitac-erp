@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Company visibility per employee.
+         A partner is visible to an internal user when:
+           - it is an internal user's / company's partner (partner_share = False),
+             which Odoo itself needs to read everywhere; or
+           - its commercial partner (the company, for contacts) has an empty
+             "Visible To" list; or
+           - the user is in that list.
+         Group-scoped rules are OR-ed, so the second rule lifts the
+         restriction for "See All Companies" holders. Portal users are not
+         affected (neither rule applies to them). -->
+    <record id="rule_res_partner_allowed_users" model="ir.rule">
+        <field name="name">Partner: visible to allowed employees</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="domain_force">[
+            '|', '|',
+            ('partner_share', '=', False),
+            ('commercial_partner_id.hitac_allowed_user_ids', '=', False),
+            ('commercial_partner_id.hitac_allowed_user_ids', 'in', [user.id]),
+        ]</field>
+    </record>
+
+    <record id="rule_res_partner_see_all" model="ir.rule">
+        <field name="name">Partner: see all companies</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="groups" eval="[Command.link(ref('hitac_base.group_hitac_partner_see_all'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+</odoo>

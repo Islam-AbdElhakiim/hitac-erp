@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Standard contact tags, created up front so imports reuse one spelling. -->
+<odoo noupdate="1">
+    <record id="partner_tag_fresh_produce" model="res.partner.category"><field name="name">Fresh Produce</field></record>
+    <record id="partner_tag_fresh_fruit" model="res.partner.category"><field name="name">Fresh Fruit</field></record>
+    <record id="partner_tag_vegetables" model="res.partner.category"><field name="name">Vegetables</field></record>
+    <record id="partner_tag_citrus" model="res.partner.category"><field name="name">Citrus</field></record>
+    <record id="partner_tag_orange" model="res.partner.category"><field name="name">Orange</field></record>
+    <record id="partner_tag_strawberry" model="res.partner.category"><field name="name">Strawberry</field></record>
+    <record id="partner_tag_pomegranate" model="res.partner.category"><field name="name">Pomegranate</field></record>
+    <record id="partner_tag_onion" model="res.partner.category"><field name="name">Onion</field></record>
+    <record id="partner_tag_potato" model="res.partner.category"><field name="name">Potato</field></record>
+    <record id="partner_tag_garlic" model="res.partner.category"><field name="name">Garlic</field></record>
+    <record id="partner_tag_expo_prospects_2026" model="res.partner.category"><field name="name">Expo Prospects 2026</field></record>
+</odoo>

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Hitac Logistics',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Shipments, containers and pallet loading for Hitac',
     'author': 'Islam Elsayed',
     'category': 'HITAC',

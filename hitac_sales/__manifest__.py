@@ -1,6 +1,6 @@
 {
     'name': 'Hitac Sales',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.6.0',
     'category': 'Hitac',
     'summary': 'Custom sales workflow with export/local order types and multi-stage tracking',
     'description': """
@@ -8,9 +8,9 @@ Hitac Sales extends Sale Order with:
 
 - **Order Type**: Export or Local
 - **Custom Workflow States**:
-  - Quotation → Pro-forma (export only) → Confirmed
-  - Confirmed → Supply (if supply required) → Production
-  - Confirmed → Production (if no supply required)
+  - Quotation → Pro-forma (export only) → Confirm
+  - Confirm → Supply (if supply required) → Production
+  - Confirm → Production (if no supply required); the order is confirmed on leaving Confirm
   - Production → Shipping → Departed → Paid
 - **Finance Fields**: Deposit tracking, Letter of Credit document
     """,

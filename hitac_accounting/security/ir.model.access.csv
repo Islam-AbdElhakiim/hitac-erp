@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_account_asset_readonly,account.asset readonly,model_account_asset,account.group_account_readonly,1,0,0,0
+access_account_asset_invoice,account.asset invoice,model_account_asset,account.group_account_invoice,1,0,0,0
+access_account_asset_user,account.asset user,model_account_asset,account.group_account_user,1,1,1,1
+access_hitac_budget_readonly,hitac.budget readonly,model_hitac_budget,account.group_account_readonly,1,0,0,0
+access_hitac_budget_user,hitac.budget user,model_hitac_budget,account.group_account_user,1,1,1,1
+access_hitac_budget_line_readonly,hitac.budget.line readonly,model_hitac_budget_line,account.group_account_readonly,1,0,0,0
+access_hitac_budget_line_user,hitac.budget.line user,model_hitac_budget_line,account.group_account_user,1,1,1,1
+access_hitac_followup_line_invoice,hitac.followup.line invoice,model_hitac_followup_line,account.group_account_invoice,1,0,0,0
+access_hitac_followup_line_readonly,hitac.followup.line readonly,model_hitac_followup_line,account.group_account_readonly,1,0,0,0
+access_hitac_followup_line_manager,hitac.followup.line manager,model_hitac_followup_line,account.group_account_manager,1,1,1,1
+access_hitac_asset_sell_wizard,hitac.asset.sell.wizard,model_hitac_asset_sell_wizard,account.group_account_user,1,1,1,1
+access_hitac_lock_dates_wizard,hitac.lock.dates.wizard,model_hitac_lock_dates_wizard,account.group_account_manager,1,1,1,1
+access_hitac_bank_reconcile_wizard,hitac.bank.reconcile.wizard,model_hitac_bank_reconcile_wizard,account.group_account_basic,1,1,1,1

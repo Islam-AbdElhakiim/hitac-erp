@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_balance_sheet" model="ir.actions.client">
+        <field name="name">Balance Sheet</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'balance_sheet'}"/>
+    </record>
+    <record id="action_report_profit_loss" model="ir.actions.client">
+        <field name="name">Profit and Loss</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'profit_loss'}"/>
+    </record>
+    <record id="action_report_trial_balance" model="ir.actions.client">
+        <field name="name">Trial Balance</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'trial_balance'}"/>
+    </record>
+    <record id="action_report_general_ledger" model="ir.actions.client">
+        <field name="name">General Ledger</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'general_ledger'}"/>
+    </record>
+    <record id="action_report_partner_ledger" model="ir.actions.client">
+        <field name="name">Partner Ledger</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'partner_ledger'}"/>
+    </record>
+    <record id="action_report_aged_receivable" model="ir.actions.client">
+        <field name="name">Aged Receivable</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'aged_receivable'}"/>
+    </record>
+    <record id="action_report_aged_payable" model="ir.actions.client">
+        <field name="name">Aged Payable</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'aged_payable'}"/>
+    </record>
+    <record id="action_report_tax_report" model="ir.actions.client">
+        <field name="name">Tax Report</field>
+        <field name="tag">hitac_accounting.financial_report</field>
+        <field name="params" eval="{'report_key': 'tax_report'}"/>
+    </record>
+</odoo>

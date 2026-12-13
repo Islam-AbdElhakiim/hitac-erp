@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="hitac_accounting.FinancialReport">
+        <div class="o_action o_hitac_financial_report">
+            <Layout display="{ controlPanel: {} }">
+                <t t-set-slot="control-panel-create-button">
+                    <button type="button" class="btn btn-primary" t-on-click="onPrintPdf">PDF</button>
+                    <button type="button" class="btn btn-secondary" t-on-click="onExportXlsx">XLSX</button>
+                </t>
+                <div class="o_hitac_report_page">
+                    <t t-if="state.options">
+                        <t t-call="hitac_accounting.FinancialReportFilters"/>
+                    </t>
+                    <div t-if="state.data" class="o_hitac_report_sheet">
+                        <div class="o_hitac_report_header">
+                            <h2 t-out="state.data.title"/>
+                            <div class="text-muted">
+                                <span t-out="state.data.company_name"/> · <span t-out="state.data.subtitle"/>
+                            </div>
+                        </div>
+                        <div class="o_hitac_report_table_wrapper" t-att-class="{ 'o_hitac_loading': state.loading }">
+                            <table class="table table-sm table-hover o_hitac_report_table">
+                                <thead>
+                                    <tr>
+                                        <th class="o_hitac_name_col"/>
+                                        <t t-foreach="state.data.columns" t-as="column" t-key="column_index">
+                                            <th t-att-class="column.type === 'monetary' ? 'text-end' : 'text-start'" t-out="column.name"/>
+                                        </t>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="visibleLines" t-as="line" t-key="line.id">
+                                        <tr t-att-class="lineClass(line)">
+                                            <td class="o_hitac_name_col" t-attf-style="padding-left: {{ 8 + line.level * 20 }}px;">
+                                                <span class="o_hitac_line_name" t-on-click="() => this.onToggleLine(line)"
+                                                      t-att-class="{ 'o_hitac_clickable': line.unfoldable or line.clickable }">
+                                                    <i t-if="line.unfoldable and state.loadingLines.has(line.id)" class="fa fa-fw fa-spinner fa-spin me-1"/>
+                                                    <i t-elif="line.unfoldable" t-attf-class="fa fa-fw me-1 {{ isUnfolded(line) ? 'fa-caret-down' : 'fa-caret-right' }}"/>
+                                                    <span t-out="line.name"/>
+                                                </span>
+                                                <i t-if="line.unfoldable and line.clickable" class="fa fa-external-link ms-2 o_hitac_open_link"
+                                                   title="Open journal items" t-on-click.stop="() => this.openLine(line)"/>
+                                            </td>
+                                            <t t-foreach="line.columns" t-as="cell" t-key="cell_index">
+                                                <td t-att-class="(cell.type === 'monetary' ? 'text-end text-nowrap' : 'text-start') + (cell.type === 'monetary' and cell.value &lt; 0 ? ' o_hitac_negative' : '')">
+                                                    <a t-if="cell.type === 'monetary' and line.clickable and cell.formatted and !line.unfoldable"
+                                                       href="#" t-on-click.prevent="() => this.openLine(line, cell_index)" t-out="cell.formatted"/>
+                                                    <t t-else="" t-out="cell.formatted"/>
+                                                </td>
+                                            </t>
+                                        </tr>
+                                    </t>
+                                    <tr t-if="!state.lines.length">
+                                        <td t-att-colspan="state.data.columns.length + 1" class="text-center text-muted py-4">
+                                            No data for the selected period.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </Layout>
+        </div>
+    </t>
+
+    <t t-name="hitac_accounting.FinancialReportFilters">
+        <div class="o_hitac_report_filters d-flex flex-wrap gap-2 align-items-center">
+            <!-- Date -->
+            <Dropdown>
+                <button class="btn btn-light">
+                    <i class="fa fa-calendar me-1"/>
+                    <t t-out="dateFilterName"/>
+                </button>
+                <t t-set-slot="content">
+                    <t t-foreach="state.info.date_filters" t-as="filter" t-key="filter.key">
+                        <DropdownItem t-if="filter.key !== 'custom'" onSelected="() => this.onDateFilter(filter.key)"
+                                      class="{ 'selected': state.options.date.filter === filter.key }">
+                            <t t-out="filter.name"/>
+                        </DropdownItem>
+                    </t>
+                    <div class="dropdown-divider"/>
+                    <div class="px-3 py-1 o_hitac_custom_dates">
+                        <div class="fw-bold mb-1">Custom</div>
+                        <div t-if="state.options.date.mode === 'range'" class="d-flex align-items-center gap-1 mb-1">
+                            <label class="o_hitac_date_label">From</label>
+                            <input type="date" class="form-control form-control-sm" t-att-value="state.options.date.date_from"
+                                   t-on-change="(ev) => this.onCustomDate('date_from', ev)"/>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            <label class="o_hitac_date_label" t-out="state.options.date.mode === 'range' ? 'To' : 'As of'"/>
+                            <input type="date" class="form-control form-control-sm" t-att-value="state.options.date.date_to"
+                                   t-on-change="(ev) => this.onCustomDate('date_to', ev)"/>
+                        </div>
+                    </div>
+                </t>
+            </Dropdown>
+
+            <!-- Comparison -->
+            <Dropdown t-if="state.info.comparison">
+                <button class="btn btn-light">
+                    <i class="fa fa-exchange me-1"/>
+                    <t t-out="comparisonName"/>
+                </button>
+                <t t-set-slot="content">
+                    <DropdownItem onSelected="() => this.onComparison('no_comparison')"
+                                  class="{ 'selected': state.options.comparison.filter === 'no_comparison' }">No Comparison</DropdownItem>
+                    <DropdownItem onSelected="() => this.onComparison('previous_period')"
+                                  class="{ 'selected': state.options.comparison.filter === 'previous_period' }">Previous Period</DropdownItem>
+                    <DropdownItem onSelected="() => this.onComparison('same_last_year')"
+                                  class="{ 'selected': state.options.comparison.filter === 'same_last_year' }">Same Period Last Year</DropdownItem>
+                    <div class="px-3 py-1 d-flex align-items-center gap-2" t-if="state.options.comparison.filter !== 'no_comparison'">
+                        <label>Number of periods</label>
+                        <input type="number" min="1" max="12" class="form-control form-control-sm o_hitac_period_input"
+                               t-att-value="state.options.comparison.number_period" t-on-change="onComparisonNumber"/>
+                    </div>
+                </t>
+            </Dropdown>
+
+            <!-- Journals -->
+            <Dropdown>
+                <button class="btn btn-light">
+                    <i class="fa fa-book me-1"/>
+                    <t t-out="journalsName"/>
+                </button>
+                <t t-set-slot="content">
+                    <div class="px-3 py-1">
+                        <input type="text" class="form-control form-control-sm" placeholder="Search..."
+                               t-model="state.journalFilter"/>
+                    </div>
+                    <div class="o_hitac_journal_list">
+                        <t t-foreach="filteredJournals" t-as="journal" t-key="journal.id">
+                            <DropdownItem closingMode="'none'" onSelected="() => this.onToggleJournal(journal.id)"
+                                          class="{ 'selected': state.options.journal_ids.includes(journal.id) }">
+                                <t t-out="journal.name"/>
+                            </DropdownItem>
+                        </t>
+                    </div>
+                    <t t-if="state.options.journal_ids.length">
+                        <div class="dropdown-divider"/>
+                        <DropdownItem onSelected="() => this.setOption('journal_ids', [])">All Journals</DropdownItem>
+                    </t>
+                </t>
+            </Dropdown>
+
+            <!-- Partner ledger: account type -->
+            <Dropdown t-if="state.info.account_type_filter">
+                <button class="btn btn-light">
+                    <i class="fa fa-user me-1"/>
+                    <t t-out="accountTypeName"/>
+                </button>
+                <t t-set-slot="content">
+                    <DropdownItem onSelected="() => this.onAccountType('receivable')">Receivable</DropdownItem>
+                    <DropdownItem onSelected="() => this.onAccountType('payable')">Payable</DropdownItem>
+                    <DropdownItem onSelected="() => this.onAccountType('both')">Receivable and Payable</DropdownItem>
+                </t>
+            </Dropdown>
+
+            <!-- Options -->
+            <Dropdown>
+                <button class="btn btn-light">
+                    <i class="fa fa-sliders me-1"/>
+                    Options
+                </button>
+                <t t-set-slot="content">
+                    <DropdownItem closingMode="'none'" onSelected="() => this.onToggleOption('all_entries')"
+                                  class="{ 'selected': state.options.all_entries }">Include draft entries</DropdownItem>
+                    <DropdownItem closingMode="'none'" onSelected="() => this.onToggleOption('hide_zero')"
+                                  class="{ 'selected': state.options.hide_zero }">Hide lines at 0</DropdownItem>
+                </t>
+            </Dropdown>
+
+            <button class="btn btn-light" t-on-click="onUnfoldAll">
+                <i t-attf-class="fa me-1 {{ state.options.unfold_all ? 'fa-compress' : 'fa-expand' }}"/>
+                <t t-if="state.options.unfold_all">Fold All</t>
+                <t t-else="">Unfold All</t>
+            </button>
+            <i t-if="state.loading" class="fa fa-spinner fa-spin text-muted"/>
+        </div>
+    </t>
+
+</templates>

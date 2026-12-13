@@ -7,7 +7,7 @@
     <menuitem
         id="menu_hitac_supply_root"
         name="Hitac Supply"
-        sequence="30"
+        sequence="11"
         groups="hitac_base.group_hitac_supply_user" />
 
     <!-- Supply Orders sub-parent (dropdown) -->

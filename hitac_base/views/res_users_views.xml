@@ -39,6 +39,24 @@
                     <field name="hitac_department" placeholder="Select a Department..." class="w-75"/>
                 </h5>
             </xpath>
+            <!-- Same list as "Visible To" on each company, seen from the user's side. -->
+            <xpath expr="//notebook/page[@name='access_rights']" position="after">
+                <page name="hitac_visible_companies" string="Visible Companies"
+                      invisible="share" groups="hitac_base.group_hitac_admin,hitac_base.group_sys_admin">
+                    <div class="text-muted mb-2">
+                        Restricted companies this user can see (with their contacts).
+                        Companies whose "Visible To" list is empty are visible to every employee.
+                    </div>
+                    <field name="hitac_visible_partner_ids" nolabel="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="hitac_type"/>
+                            <field name="country_id"/>
+                            <field name="hitac_allowed_user_ids" widget="many2many_avatar_user"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
         </field>
     </record>
 

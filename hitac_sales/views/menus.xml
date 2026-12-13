@@ -39,9 +39,9 @@
         <field name="active" eval="False"/>
     </record>
 
-    <!-- Place Invoicing right after Hitac Sales (sequence 10) -->
+    <!-- App order in the main menu: Hitac Calendar (1), Hitac Connect (5), then Hitac Sales (10), Hitac Supply (11), Hitac Invoicing (12), Hitac Contact list (13), Hitac Email Marketing (14). Each module sets its own app. -->
     <record id="account.menu_finance" model="ir.ui.menu">
-        <field name="sequence">15</field>
+        <field name="sequence">12</field>
     </record>
 
     <!-- Root app menu -->

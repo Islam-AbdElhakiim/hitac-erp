@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_followup" model="ir.actions.report">
+        <field name="name">Customer Statement</field>
+        <field name="model">res.partner</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hitac_accounting.report_followup</field>
+        <field name="report_file">hitac_accounting.report_followup</field>
+        <field name="print_report_name">'Statement - %s' % object.name</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[Command.link(ref('account.group_account_invoice'))]"/>
+    </record>
+
+    <template id="report_followup_document">
+        <t t-call="web.external_layout">
+            <t t-set="address">
+                <address t-field="partner.self" t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
+            </t>
+            <div class="page">
+                <h3>Statement of Account</h3>
+                <p>Date: <span t-out="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d')"/></p>
+                <div t-out="partner._followup_message()"/>
+                <table class="table table-sm o_main_table mt-3">
+                    <thead>
+                        <tr>
+                            <th>Reference</th>
+                            <th>Date</th>
+                            <th>Due Date</th>
+                            <th>Communication</th>
+                            <th class="text-end">Original</th>
+                            <th class="text-end">Amount Due</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="today" t-value="context_timestamp(datetime.datetime.now()).date()"/>
+                        <tr t-foreach="partner.unreconciled_aml_ids.sorted(lambda l: (l.date_maturity or l.date, l.id))" t-as="aml"
+                            t-attf-class="{{ 'text-danger' if (aml.date_maturity or aml.date) &lt; today and aml.amount_residual &gt; 0 else '' }}">
+                            <td t-out="aml.move_id.name"/>
+                            <td t-out="aml.move_id.invoice_date or aml.date" t-options='{"widget": "date"}'/>
+                            <td t-out="aml.date_maturity" t-options='{"widget": "date"}'/>
+                            <td t-out="aml.move_id.ref or aml.move_id.invoice_origin or ''"/>
+                            <td class="text-end" t-out="aml.balance" t-options='{"widget": "monetary", "display_currency": aml.company_currency_id}'/>
+                            <td class="text-end" t-out="aml.amount_residual" t-options='{"widget": "monetary", "display_currency": aml.company_currency_id}'/>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="row justify-content-end">
+                    <div class="col-5">
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Total Due</strong></td>
+                                <td class="text-end"><strong t-out="partner.total_due" t-options='{"widget": "monetary", "display_currency": res_company.currency_id}'/></td>
+                            </tr>
+                            <tr>
+                                <td>Total Overdue</td>
+                                <td class="text-end text-danger" t-out="partner.total_overdue" t-options='{"widget": "monetary", "display_currency": res_company.currency_id}'/>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="report_followup">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="partner">
+                <t t-call="hitac_accounting.report_followup_document" t-lang="partner.lang"/>
+            </t>
+        </t>
+    </template>
+</odoo>

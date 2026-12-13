@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default follow-up levels for the main company -->
+        <record id="followup_line_first" model="hitac.followup.line">
+            <field name="name">First reminder</field>
+            <field name="delay">15</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="send_email" eval="True"/>
+        </record>
+        <record id="followup_line_second" model="hitac.followup.line">
+            <field name="name">Second reminder</field>
+            <field name="delay">30</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="send_email" eval="True"/>
+        </record>
+        <record id="followup_line_third" model="hitac.followup.line">
+            <field name="name">Final notice</field>
+            <field name="delay">60</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="send_email" eval="True"/>
+        </record>
+
+        <record id="ir_cron_followup" model="ir.cron">
+            <field name="name">Accounting: execute payment follow-ups</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_execute_followup()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="ir_cron_asset_depreciation" model="ir.cron">
+            <field name="name">Accounting: post due asset depreciations</field>
+            <field name="model_id" ref="model_account_asset"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_post_depreciations()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+
+    <record id="email_template_followup" model="mail.template">
+        <field name="name">Payment Follow-up</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="subject">{{ (object.company_id or user.company_id).name }} - Payment Reminder - {{ object.name }}</field>
+        <field name="partner_to">{{ object.id }}</field>
+        <field name="email_from">{{ (user.company_id.email_formatted or user.email_formatted) }}</field>
+        <field name="description">Sent to customers with overdue invoices</field>
+        <field name="body_html" type="html">
+<div>
+    <t t-out="object._followup_message() or ''"/>
+    <p>Total due: <strong t-out="format_amount(object.total_due, user.company_id.currency_id) or ''"/></p>
+    <p>Total overdue: <strong t-out="format_amount(object.total_overdue, user.company_id.currency_id) or ''"/></p>
+    <p>The detail of the open invoices is attached.</p>
+</div>
+        </field>
+        <field name="report_template_ids" eval="[Command.link(ref('hitac_accounting.action_report_followup'))]"/>
+        <field name="auto_delete" eval="True"/>
+    </record>
+</odoo>

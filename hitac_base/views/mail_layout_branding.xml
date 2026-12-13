@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ======================================================
+         REMOVE: "Powered by Odoo" at the bottom of outgoing emails.
+         The "Unfollow" link that shares the same line is kept.
+    ====================================================== -->
+
+    <!-- Default layout: quotations, order updates, chatter notifications -->
+    <template id="mail_notification_layout_no_branding" inherit_id="mail.mail_notification_layout">
+        <xpath expr="//a[contains(@href, 'utm_medium=email')]/parent::div" position="replace">
+            <div t-if="show_footer and show_unfollow" style="color: #555555; font-size:11px;">
+                <span id="mail_unfollow">
+                    <a href="/mail/unfollow" style="text-decoration:none; color:#555555;">Unfollow</a>
+                </span>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Light layout: invitations, password resets and similar -->
+    <template id="mail_notification_light_no_branding" inherit_id="mail.mail_notification_light">
+        <xpath expr="//a[contains(@href, 'utm_medium=email')]/parent::td" position="replace">
+            <td align="center" style="min-width: 590px;">
+                <span t-if="show_unfollow" id="mail_unfollow">
+                    <a href="/mail/unfollow" style="text-decoration:none; color:#555555;">Unfollow</a>
+                </span>
+            </td>
+        </xpath>
+    </template>
+
+</odoo>

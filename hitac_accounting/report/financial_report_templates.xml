@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_financial" model="ir.actions.report">
+        <field name="name">Financial Report</field>
+        <field name="model">res.company</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hitac_accounting.report_financial</field>
+        <field name="report_file">hitac_accounting.report_financial</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+    <template id="report_financial">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <div class="page o_hitac_financial_pdf">
+                    <h2 t-out="report['title']"/>
+                    <p class="text-muted mb-3">
+                        <span t-out="report['company_name']"/> · <span t-out="report['subtitle']"/>
+                    </p>
+                    <table class="table table-sm" style="font-size: 11px;">
+                        <thead>
+                            <tr>
+                                <th/>
+                                <t t-foreach="report['columns']" t-as="column">
+                                    <th t-attf-class="text-{{ 'end' if column['type'] == 'monetary' else 'start' }}"
+                                        t-out="column['name']"/>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="report['lines']" t-as="line">
+                                <t t-set="is_bold" t-value="'section' in (line.get('class') or '') or 'total' in (line.get('class') or '')"/>
+                                <tr t-attf-style="{{ 'font-weight: bold;' if is_bold else '' }}{{ 'border-top: 1px solid #333;' if 'total' in (line.get('class') or '') else '' }}">
+                                    <td t-attf-style="padding-left: {{ 4 + line['level'] * 16 }}px;" t-out="line['name']"/>
+                                    <t t-foreach="line['columns']" t-as="cell">
+                                        <td t-attf-class="text-{{ 'end' if cell['type'] == 'monetary' else 'start' }} text-nowrap"
+                                            t-out="cell['formatted']"/>
+                                    </t>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

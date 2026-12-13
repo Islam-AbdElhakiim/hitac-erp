@@ -29,14 +29,20 @@
             <xpath expr="//header" position="replace">
                 <header>
 
-                    <!-- ── Quotation (export): Send Pro-forma ──────────── -->
+                    <!-- ── Quotation (export): Send Quotation ──────────
+                         Emails the quotation to the customer and moves the
+                         order to Pro-forma (action_send_quotation). "Move to
+                         Pro-forma" in the dropdown advances without emailing,
+                         e.g. when the quotation went out another way. -->
                     <div class="btn-group" role="group" invisible="state != 'quotation' or order_type != 'export'">
-                        <button name="action_send_proforma" string="Send Pro-forma" type="object" class="btn-primary"/>
+                        <button name="action_send_quotation" string="Send Quotation" type="object" class="btn-primary"
+                                confirm="Email the quotation to the customer and move this order to Pro-forma?"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="visually-hidden">Toggle Dropdown</span>
                         </button>
                         <div class="dropdown-menu" role="menu">
-                            <a class="dropdown-item" type="object" name="action_send_proforma">Send Pro-forma</a>
+                            <a class="dropdown-item" type="object" name="action_send_quotation" confirm="Email the quotation to the customer and move this order to Pro-forma?">Send Quotation</a>
+                            <a class="dropdown-item" type="object" name="action_send_proforma">Move to Pro-forma (no email)</a>
                             <a class="dropdown-item" type="object" name="action_reset_to_draft" invisible="state not in ['quotation', 'proforma', 'confirmed', 'cancelled']">Reset to Quotation</a>
                             <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
                             <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
@@ -45,14 +51,34 @@
                     </div>
                     <button name="action_quotation_send" string="Send by Email" type="object" class="btn-secondary" context="{'validate_analytic': True}" invisible="not id or state != 'quotation' or order_type != 'export'"/>
 
-                    <!-- ── Quotation (local) / Pro-forma (export): Confirm ── -->
-                    <div class="btn-group" role="group" invisible="not ((state == 'quotation' and order_type == 'local') or (state == 'proforma' and order_type == 'export'))">
-                        <button name="action_confirm_order" string="Confirm Order" type="object" class="btn-primary"/>
+                    <!-- ── Pro-forma (export): Send Pro-forma ──────────────
+                         Emails the pro-forma invoice and moves the order to
+                         Confirm (action_send_proforma_and_confirm). -->
+                    <div class="btn-group" role="group" invisible="state != 'proforma' or order_type != 'export'">
+                        <button name="action_send_proforma_and_confirm" string="Send Pro-forma" type="object" class="btn-primary"
+                                confirm="Email the pro-forma invoice to the customer and move this order to Confirm?"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="visually-hidden">Toggle Dropdown</span>
                         </button>
                         <div class="dropdown-menu" role="menu">
-                            <a class="dropdown-item" type="object" name="action_confirm_order">Confirm Order</a>
+                            <a class="dropdown-item" type="object" name="action_send_proforma_and_confirm" confirm="Email the pro-forma invoice to the customer and move this order to Confirm?">Send Pro-forma</a>
+                            <a class="dropdown-item" type="object" name="action_confirm_order">To Confirm (no email)</a>
+                            <a class="dropdown-item" type="object" name="action_reset_to_draft">Reset to Quotation</a>
+                            <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
+                            <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
+                            <a class="dropdown-item" type="object" name="action_cancel_order" confirm="Are you sure you want to cancel this order?">Cancel Order</a>
+                        </div>
+                    </div>
+
+                    <!-- ── Quotation (local): To Confirm (no email; local
+                         orders have no Pro-forma step) ── -->
+                    <div class="btn-group" role="group" invisible="state != 'quotation' or order_type != 'local'">
+                        <button name="action_confirm_order" string="To Confirm" type="object" class="btn-primary"/>
+                        <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="visually-hidden">Toggle Dropdown</span>
+                        </button>
+                        <div class="dropdown-menu" role="menu">
+                            <a class="dropdown-item" type="object" name="action_confirm_order">To Confirm</a>
                             <a class="dropdown-item" type="object" name="action_reset_to_draft" invisible="state not in ['quotation', 'proforma', 'confirmed', 'cancelled']">Reset to Quotation</a>
                             <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
                             <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
@@ -62,7 +88,7 @@
                     <button name="action_quotation_send" string="Send by Email" type="object" class="btn-secondary" context="{'validate_analytic': True}" invisible="not id or state != 'quotation' or order_type != 'local'"/>
                     <button name="action_quotation_send" string="Send by Email" type="object" class="btn-secondary" context="{'proforma': True, 'validate_analytic': True}" invisible="not id or state != 'proforma' or order_type != 'export'"/>
 
-                    <!-- ── Confirmed (supply required): To Supply ──────── -->
+                    <!-- ── Confirm (supply required): To Supply ──────────── -->
                     <div class="btn-group" role="group" invisible="state != 'confirmed' or not is_supply_required">
                         <button name="action_to_supply" string="To Supply" type="object" class="btn-primary"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
@@ -77,16 +103,42 @@
                         </div>
                     </div>
 
-                    <!-- ── Confirmed (no supply) / Supply: To Production ── -->
-                    <div class="btn-group" role="group" invisible="not ((state == 'confirmed' and not is_supply_required) or state == 'supply')">
-                        <button name="action_to_production" string="To Production" type="object" class="btn-primary"/>
+                    <!-- ── Confirm (no supply): Confirm Order ───────────────
+                         The order is confirmed on leaving this status: emails
+                         the customer that it is confirmed and production has
+                         started, then moves it to Production
+                         (action_send_order_confirmation). -->
+                    <div class="btn-group" role="group" invisible="state != 'confirmed' or is_supply_required">
+                        <button name="action_send_order_confirmation" string="Confirm Order" type="object" class="btn-primary"
+                                confirm="Email the customer that the order is confirmed and production has started, and move it to Production?"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="visually-hidden">Toggle Dropdown</span>
                         </button>
                         <div class="dropdown-menu" role="menu">
-                            <a class="dropdown-item" type="object" name="action_to_production">To Production</a>
+                            <a class="dropdown-item" type="object" name="action_send_order_confirmation" confirm="Email the customer that the order is confirmed and production has started, and move it to Production?">Confirm Order</a>
+                            <a class="dropdown-item" type="object" name="action_to_production">To Production (no email)</a>
+                            <a class="dropdown-item" type="object" name="action_reset_to_draft">Reset to Quotation</a>
+                            <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
+                            <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
+                            <a class="dropdown-item" type="object" name="action_cancel_order" confirm="Are you sure you want to cancel this order?">Cancel Order</a>
+                        </div>
+                    </div>
+
+                    <!-- ── Supply: To Production ─────────────────────────
+                         Production starts here for supply orders, so this
+                         sends the same "confirmed, production started"
+                         email. -->
+                    <div class="btn-group" role="group" invisible="state != 'supply'">
+                        <button name="action_send_order_confirmation" string="To Production" type="object" class="btn-primary"
+                                confirm="Email the customer that the order is confirmed and production has started, and move it to Production?"/>
+                        <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="visually-hidden">Toggle Dropdown</span>
+                        </button>
+                        <div class="dropdown-menu" role="menu">
+                            <a class="dropdown-item" type="object" name="action_send_order_confirmation" confirm="Email the customer that the order is confirmed and production has started, and move it to Production?">To Production</a>
+                            <a class="dropdown-item" type="object" name="action_to_production">To Production (no email)</a>
                             <a class="dropdown-item" type="object" name="action_reset_to_draft" invisible="state not in ['quotation', 'proforma', 'confirmed', 'cancelled']">Reset to Quotation</a>
-                            <a class="dropdown-item" type="object" name="action_reset_to_confirmed" invisible="not (state == 'supply' or (state == 'production' and not is_supply_required))">Reset to Confirmed</a>
+                            <a class="dropdown-item" type="object" name="action_reset_to_confirmed" invisible="not (state == 'supply' or (state == 'production' and not is_supply_required))">Reset to Confirm</a>
                             <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
                             <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
                             <a class="dropdown-item" type="object" name="action_cancel_order" confirm="Are you sure you want to cancel this order?" invisible="state not in ['quotation', 'proforma', 'confirmed', 'supply', 'production', 'shipping']">Cancel Order</a>
@@ -95,13 +147,15 @@
 
                     <!-- ── Production: To Shipping ──────────────────────── -->
                     <div class="btn-group" role="group" invisible="state != 'production'">
-                        <button name="action_to_shipping" string="To Shipping" type="object" class="btn-primary"/>
+                        <button name="action_send_shipping_notice" string="To Shipping" type="object" class="btn-primary"
+                                confirm="Email the customer that production is complete and shipping has begun, and move this order to Shipping?"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="visually-hidden">Toggle Dropdown</span>
                         </button>
                         <div class="dropdown-menu" role="menu">
-                            <a class="dropdown-item" type="object" name="action_to_shipping">To Shipping</a>
-                            <a class="dropdown-item" type="object" name="action_reset_to_confirmed" invisible="not (state == 'supply' or (state == 'production' and not is_supply_required))">Reset to Confirmed</a>
+                            <a class="dropdown-item" type="object" name="action_send_shipping_notice" confirm="Email the customer that production is complete and shipping has begun, and move this order to Shipping?">To Shipping</a>
+                            <a class="dropdown-item" type="object" name="action_to_shipping">To Shipping (no email)</a>
+                            <a class="dropdown-item" type="object" name="action_reset_to_confirmed" invisible="not (state == 'supply' or (state == 'production' and not is_supply_required))">Reset to Confirm</a>
                             <a class="dropdown-item" type="object" name="action_reset_to_supply" invisible="state != 'production' or not is_supply_required">Reset to Supply</a>
                             <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
                             <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
@@ -111,12 +165,14 @@
 
                     <!-- ── Shipping: Mark as Departed ────────────────────── -->
                     <div class="btn-group" role="group" invisible="state != 'shipping'">
-                        <button name="action_to_departed" string="Mark as Departed" type="object" class="btn-primary"/>
+                        <button name="action_send_departed_notice" string="Mark as Departed" type="object" class="btn-primary"
+                                confirm="Email the customer that the order has been shipped and departed, and mark it as Departed?"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="visually-hidden">Toggle Dropdown</span>
                         </button>
                         <div class="dropdown-menu" role="menu">
-                            <a class="dropdown-item" type="object" name="action_to_departed">Mark as Departed</a>
+                            <a class="dropdown-item" type="object" name="action_send_departed_notice" confirm="Email the customer that the order has been shipped and departed, and mark it as Departed?">Mark as Departed</a>
+                            <a class="dropdown-item" type="object" name="action_to_departed">Mark as Departed (no email)</a>
                             <a class="dropdown-item" type="object" name="action_reset_to_production" invisible="state != 'shipping'">Reset to Production</a>
                             <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
                             <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
@@ -127,12 +183,14 @@
                     <!-- ── Departed: Mark as Paid (not cancellable, so no
                          Cancel Order entry) ── -->
                     <div class="btn-group" role="group" invisible="state != 'departed'">
-                        <button name="action_to_paid" string="Mark as Paid" type="object" class="btn-primary"/>
+                        <button name="action_send_paid_thanks" string="Mark as Paid" type="object" class="btn-primary"
+                                confirm="Email the customer a thank-you with the order history, and mark this order as Paid?"/>
                         <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="visually-hidden">Toggle Dropdown</span>
                         </button>
                         <div class="dropdown-menu" role="menu">
-                            <a class="dropdown-item" type="object" name="action_to_paid">Mark as Paid</a>
+                            <a class="dropdown-item" type="object" name="action_send_paid_thanks" confirm="Email the customer a thank-you with the order history, and mark this order as Paid?">Mark as Paid</a>
+                            <a class="dropdown-item" type="object" name="action_to_paid">Mark as Paid (no email)</a>
                             <a class="dropdown-item" type="object" name="action_reset_to_shipping" invisible="state != 'departed'">Reset to Shipping</a>
                             <a class="dropdown-item" type="object" name="action_preview_sale_order" invisible="not id">Preview</a>
                             <a class="dropdown-item" type="action" name="hitac_sales.action_report_hitac_saleorder" invisible="not id">Print</a>
@@ -150,19 +208,20 @@
                     <!-- ── Invoicing (removed by the header replace above;
                          restored now that invoice_status computes correctly
                          for hitac's own states, see CONFIRMED_STATES in
-                         models/sale_order.py) ── -->
+                         models/sale_order.py). Only offered while the order
+                         is in Confirm or Production status (INVOICEABLE_STATES). ── -->
                     <button string="Create Invoice"
                             id="create_invoice"
                             name="%(sale.action_view_sale_advance_payment_inv)d"
                             type="action"
                             class="btn-primary"
-                            invisible="invoice_status != 'to invoice'"/>
+                            invisible="invoice_status != 'to invoice' or state not in ['confirmed', 'production']"/>
                     <button string="Create Invoice"
                             id="create_invoice_percentage"
                             name="%(sale.action_view_sale_advance_payment_inv)d"
                             type="action"
                             context="{'default_advance_payment_method': 'percentage'}"
-                            invisible="invoice_status != 'no' or state in ['quotation', 'proforma']"/>
+                            invisible="invoice_status != 'no' or state not in ['confirmed', 'production']"/>
 
                     <!-- Status bar: proforma is only meaningful for export, but
                          showing all states keeps the progress bar consistent. -->
@@ -203,7 +262,7 @@
                     <field name="is_supply_required"/>
                     <!-- Not marked required="" here: that would validate on
                          every save while in Supply, including a save
-                         triggered by "Reset to Confirmed" — which must stay
+                         triggered by "Reset to Confirm" — which must stay
                          allowed even with no supply order linked. The real
                          gate is the check in action_to_production() below,
                          which only fires on the forward transition. -->
@@ -283,6 +342,8 @@
                                    filename="lc_document_filename"
                                    invisible="not lc_issued"/>
                             <field name="lc_document_filename" invisible="True"/>
+                            <field name="lc_notes"
+                                   placeholder="Bank, LC number, expiry, terms..."/>
                         </group>
                     </group>
                 </page>
@@ -307,11 +368,11 @@
                 <field name="gross_weight" optional="show"/>
             </xpath>
 
-            <!-- 7. Lock order lines once the order is Confirmed or further
+            <!-- 7. Lock order lines once the order is in Confirm or further
                  along (Supply/Production/Shipping/Departed/Paid). The base
                  condition ("state == 'cancel' or locked") is dead here since
                  hitac_sales' state field has no 'cancel' value and nothing
-                 sets 'locked' anymore. "Reset to Quotation" (Confirmed only,
+                 sets 'locked' anymore. "Reset to Quotation" (Confirm only,
                  see header button above) is the way back to editable lines. -->
             <xpath expr="//field[@name='order_line']" position="attributes">
                 <attribute name="readonly">state not in ('quotation', 'proforma')</attribute>
@@ -319,7 +380,7 @@
 
             <!-- 8. Lock the general-information fields above the notebook
                  (customer, order type, dates, pricelist, payment terms) once
-                 Confirmed or later — same threshold as the order lines. Each
+                 Confirm or later — same threshold as the order lines. Each
                  of these already carries its own base readonly condition
                  ("state in ['cancel', 'sale']"), which is dead under hitac's
                  state field and must be replaced outright rather than added
@@ -448,7 +509,7 @@
                         string="Quotation"
                         domain="[('state', '=', 'quotation')]"/>
                 <filter name="filter_state_confirmed"
-                        string="Confirmed"
+                        string="Confirm"
                         domain="[('state', '=', 'confirmed')]"/>
                 <filter name="filter_state_production"
                         string="In Production"

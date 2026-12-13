@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sets the HITAC logo on companies that have none (see res_company.py).
+     Runs on every install/upgrade; never replaces an uploaded logo. -->
+<odoo>
+    <function model="res.company" name="_hitac_set_default_logo"/>
+</odoo>

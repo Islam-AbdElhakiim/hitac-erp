@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Customers -->
+    <menuitem id="menu_followup" name="Follow-ups" parent="account.menu_finance_receivables"
+              action="action_partner_followup" sequence="20" groups="account.group_account_invoice"/>
+
+    <!-- Accounting -->
+    <menuitem id="menu_bank_reconciliation" name="Bank Reconciliation" parent="account.account_transactions_menu"
+              action="action_bank_statement_line" sequence="5" groups="account.group_account_basic,account.group_account_readonly"/>
+
+    <menuitem id="menu_accounting_management" name="Management" parent="account.menu_finance_entries"
+              sequence="10" groups="account.group_account_readonly">
+        <menuitem id="menu_account_asset" name="Assets" action="action_account_asset" sequence="10"/>
+        <menuitem id="menu_hitac_budget" name="Budgets" action="action_hitac_budget" sequence="20"/>
+    </menuitem>
+
+    <menuitem id="menu_lock_dates" name="Lock Dates" parent="account.account_closing_menu"
+              action="action_hitac_lock_dates" sequence="10" groups="account.group_account_manager"/>
+
+    <!-- Reporting -->
+    <menuitem id="menu_report_balance_sheet" name="Balance Sheet" parent="account.account_reports_legal_statements_menu"
+              action="action_report_balance_sheet" sequence="10" groups="account.group_account_readonly"/>
+    <menuitem id="menu_report_profit_loss" name="Profit and Loss" parent="account.account_reports_legal_statements_menu"
+              action="action_report_profit_loss" sequence="20" groups="account.group_account_readonly"/>
+
+    <menuitem id="menu_audit_reports" name="Audit Reports" parent="account.menu_finance_reports"
+              sequence="2" groups="account.group_account_readonly">
+        <menuitem id="menu_report_general_ledger" name="General Ledger" action="action_report_general_ledger" sequence="10"/>
+        <menuitem id="menu_report_trial_balance" name="Trial Balance" action="action_report_trial_balance" sequence="20"/>
+    </menuitem>
+
+    <menuitem id="menu_report_partner_ledger" name="Partner Ledger" parent="account.account_reports_partners_reports_menu"
+              action="action_report_partner_ledger" sequence="10" groups="account.group_account_readonly"/>
+    <menuitem id="menu_report_aged_receivable" name="Aged Receivable" parent="account.account_reports_partners_reports_menu"
+              action="action_report_aged_receivable" sequence="20" groups="account.group_account_readonly"/>
+    <menuitem id="menu_report_aged_payable" name="Aged Payable" parent="account.account_reports_partners_reports_menu"
+              action="action_report_aged_payable" sequence="30" groups="account.group_account_readonly"/>
+
+    <menuitem id="menu_report_tax" name="Tax Report" parent="account.account_reports_taxes_and_fiscal_menu"
+              action="action_report_tax_report" sequence="10" groups="account.group_account_readonly"/>
+
+    <!-- Configuration -->
+    <menuitem id="menu_account_asset_model" name="Asset Models" parent="account.account_account_menu"
+              action="action_account_asset_model" sequence="20" groups="account.group_account_manager"/>
+    <menuitem id="menu_followup_levels" name="Follow-up Levels" parent="account.account_invoicing_menu"
+              action="action_hitac_followup_line" sequence="40" groups="account.group_account_manager"/>
+</odoo>

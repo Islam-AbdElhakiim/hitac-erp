@@ -89,6 +89,7 @@
                 .sig-line { height: 50px; }
                 .hitac-footer { display: flex; justify-content: space-between; border-top: 2px solid #333; margin-top: 18px; padding-top: 6px; font-weight: bold; font-size: 11px; }
                 .hitac-footer-address { text-align: center; font-weight: bold; font-size: 11px; margin-top: 3px; }
+                .hitac-footer-terms { text-align: center; font-style: italic; font-size: 11px; margin-top: 14px; }
             </style>
 
             <div class="hitac-topbar"/>
@@ -210,6 +211,8 @@
                 </tr>
             </table>
 
+            <!-- Cancellation terms, printed on every sales document / customer invoice -->
+            <div class="hitac-footer-terms">The advance payment shall be forfeited in the event of cancellation by the Buyer.</div>
             <div class="hitac-footer">
                 <div t-if="company.phone" t-esc="company.phone"/>
                 <div t-if="company.email" t-esc="company.email"/>

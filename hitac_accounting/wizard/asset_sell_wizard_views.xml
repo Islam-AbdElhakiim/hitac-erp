@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hitac_asset_sell_wizard_form" model="ir.ui.view">
+        <field name="name">hitac.asset.sell.wizard.form</field>
+        <field name="model">hitac.asset.sell.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Dispose / Sell">
+                <field name="asset_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="action" widget="radio" options="{'horizontal': true}"/>
+                        <field name="date"/>
+                    </group>
+                    <group invisible="action != 'sell'">
+                        <field name="invoice_id" required="action == 'sell'" options="{'no_create': True}"/>
+                        <field name="invoice_line_id" required="action == 'sell'" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <group>
+                    <group>
+                        <field name="gain_account_id" options="{'no_create': True}"/>
+                        <field name="loss_account_id" options="{'no_create': True}"/>
+                    </group>
+                </group>
+                <p class="text-muted">
+                    The depreciation is computed up to the selected date, then the asset is removed from the books.
+                    The difference between the book value and the sale price is booked as a gain or a loss.
+                </p>
+                <footer>
+                    <button name="action_apply" type="object" string="Confirm" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

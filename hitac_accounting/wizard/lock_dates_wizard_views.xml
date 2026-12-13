@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hitac_lock_dates_wizard_form" model="ir.ui.view">
+        <field name="name">hitac.lock.dates.wizard.form</field>
+        <field name="model">hitac.lock.dates.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Lock Dates">
+                <field name="company_id" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="draft_entries_count == 0">
+                    <field name="draft_entries_count" class="oe_inline"/> draft entries are dated before the lock date.
+                    <button name="action_open_draft_entries" type="object" string="Review them" class="btn-link p-0"/>
+                </div>
+                <group>
+                    <group string="Periods">
+                        <field name="sale_lock_date"/>
+                        <field name="purchase_lock_date"/>
+                        <field name="tax_lock_date"/>
+                        <field name="fiscalyear_lock_date"/>
+                    </group>
+                    <group string="Irreversible">
+                        <field name="hard_lock_date"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_save" type="object" string="Save" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hitac_lock_dates" model="ir.actions.act_window">
+        <field name="name">Lock Dates</field>
+        <field name="res_model">hitac.lock.dates.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

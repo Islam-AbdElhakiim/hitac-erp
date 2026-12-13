@@ -1,63 +1,277 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!--
+        Customer emails sent by the sale order's primary buttons (see the
+        action_send_* methods in models/sale_order.py).
+
+        noupdate: wording edited in Settings > Technical > Email Templates is
+        kept on later upgrades. A version that changes these templates on
+        purpose reloads them once through a migration script (see
+        migrations/19.0.1.4.0/post-migrate.py).
+
+        Rendered inside mail.mail_notification_layout_with_responsible_signature,
+        which adds the company header and footer; each body signs off itself.
+    -->
     <data noupdate="1">
 
-        <!-- Modeled on base's sale.email_template_edi_sale, with the
-             report swapped to hitac's own branded document and the dead
-             state in ('draft', 'sent') check replaced with hitac's actual
-             'quotation' state (see _find_mail_template override). -->
         <record id="email_template_hitac_quotation" model="mail.template">
             <field name="name">Hitac Sales: Send Quotation</field>
             <field name="model_id" ref="sale.model_sale_order"/>
-            <field name="subject">{{ object.company_id.name }} Quotation (Ref {{ object.name or 'n/a' }})</field>
+            <field name="subject">Quotation {{ object.name or '' }} - {{ object.company_id.name }}</field>
             <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
             <field name="partner_to" eval="False"/>
             <field name="use_default_to" eval="True"/>
-            <field name="description">Used to send a Hitac quotation to the customer</field>
+            <field name="description">Sent by "Send Quotation": the quotation, with the PDF attached</field>
             <field name="body_html" type="html">
-<div style="margin: 0px; padding: 0px;">
-    <p style="margin: 0px; padding: 0px; font-size: 13px;">
-        Hello,
-        <br/><br/>
-        Your quotation <span style="font-weight: bold;" t-out="object.name or ''"></span>
-        amounting in <span style="font-weight: bold;" t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 10.00</span> is ready for review.
-        <br/><br/>
-        Do not hesitate to contact us if you have any questions.
-        <t t-if="not is_html_empty(object.user_id.signature)">
-            <div>--<br/><t t-out="object.user_id.signature or ''">Mitchell Admin</t></div>
-        </t>
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #333333;">
+    <p style="margin: 0px 0px 16px 0px;">Dear <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p style="margin: 0px 0px 16px 0px;">Thank you for your interest in our products. Please find attached our quotation <strong t-out="object.name or ''">S00001</strong> for your review.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Quotation Summary</td></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Quotation Reference</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.name"/></tr>
+        <tr t-if="object.date_order"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Date</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.date_order)"/></tr>
+        <tr t-if="object.validity_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Valid Until</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.validity_date)"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+        <tr t-if="object.payment_term_id"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Payment Terms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.payment_term_id.name"/></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Total Amount</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_amount(object.amount_total, object.currency_id)"/></tr>
+    </table>
+    <p style="margin: 0px 0px 16px 0px;">If the quotation meets your requirements, please let us know and we will issue the pro-forma invoice so that we can proceed with your order.</p>
+    <p style="margin: 0px 0px 16px 0px;">Should you have any questions, please do not hesitate to contact us; simply reply to this email.</p>
+    <p style="margin: 0px 0px 4px 0px;">Kind regards,</p>
+    <p style="margin: 0px; line-height: 1.5;">
+        <strong t-out="object.user_id.name or object.company_id.name or ''">Sales Team</strong><br/>
+        <span t-out="object.company_id.name or ''">HITAC</span>
+        <t t-if="object.user_id.email"><br/><a t-att-href="'mailto:%s' % object.user_id.email" style="color: #3c90ca; text-decoration: none;" t-out="object.user_id.email">sales@hitac-co.com</a></t>
     </p>
 </div>
             </field>
             <field name="report_template_ids" eval="[(4, ref('hitac_sales.action_report_hitac_saleorder'))]"/>
             <field name="auto_delete" eval="True"/>
         </record>
-
-        <!-- Modeled on base's sale.email_template_proforma, same report swap. -->
         <record id="email_template_hitac_proforma" model="mail.template">
             <field name="name">Hitac Sales: Send Pro-forma</field>
             <field name="model_id" ref="sale.model_sale_order"/>
-            <field name="subject">{{ object.company_id.name }} Pro-forma Invoice (Ref {{ object.name or 'n/a' }})</field>
+            <field name="subject">Pro-forma Invoice {{ object.pi_number or object.name or '' }} - {{ object.company_id.name }}</field>
             <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
             <field name="partner_to" eval="False"/>
             <field name="use_default_to" eval="True"/>
-            <field name="description">Used to send a Hitac pro-forma invoice to the customer</field>
+            <field name="description">Sent by "Send Pro-forma": the pro-forma invoice, with the PDF attached</field>
             <field name="body_html" type="html">
-<div style="margin: 0px; padding: 0px;">
-    <p style="margin: 0px; padding: 0px; font-size: 13px;">
-        Hello,
-        <br/><br/>
-        Your Pro-forma invoice <span style="font-weight: bold;" t-out="object.name or ''"></span>
-        amounting in <span style="font-weight: bold;" t-out="format_amount(object.amount_total, object.currency_id) or ''">$ 10.00</span> is available.
-        <br/><br/>
-        Do not hesitate to contact us if you have any questions.
-        <t t-if="not is_html_empty(object.user_id.signature)">
-            <div>--<br/><t t-out="object.user_id.signature or ''">Mitchell Admin</t></div>
-        </t>
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #333333;">
+    <p style="margin: 0px 0px 16px 0px;">Dear <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p style="margin: 0px 0px 16px 0px;">Please find attached pro-forma invoice <strong t-out="object.pi_number or object.name or ''">S00001-01</strong> for your order <strong t-out="object.name or ''">S00001</strong>.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Pro-forma Invoice Summary</td></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Pro-forma Invoice No.</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.pi_number or object.name"/></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Order Reference</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.name"/></tr>
+        <tr t-if="object.date_order"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Date</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.date_order)"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+        <tr t-if="object.port_of_loading"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Loading</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_loading"/></tr>
+        <tr t-if="object.port_of_discharge"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Discharge</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_discharge"/></tr>
+        <tr t-if="object.payment_term_id"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Payment Terms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.payment_term_id.name"/></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Total Amount</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_amount(object.amount_total, object.currency_id)"/></tr>
+    </table>
+    <p t-if="object.validity_note" style="margin: 0px 0px 16px 0px; color: #6b7280; font-size: 13px;" t-out="object.validity_note">Validity of Pro-forma invoice: three (3) days from date of issuing.</p>
+    <p style="margin: 0px 0px 16px 0px;">Kindly review the pro-forma invoice and confirm it at your earliest convenience, so that we can proceed with your order.</p>
+    <p style="margin: 0px 0px 16px 0px;">Should you have any questions, please do not hesitate to contact us; simply reply to this email.</p>
+    <p style="margin: 0px 0px 4px 0px;">Kind regards,</p>
+    <p style="margin: 0px; line-height: 1.5;">
+        <strong t-out="object.user_id.name or object.company_id.name or ''">Sales Team</strong><br/>
+        <span t-out="object.company_id.name or ''">HITAC</span>
+        <t t-if="object.user_id.email"><br/><a t-att-href="'mailto:%s' % object.user_id.email" style="color: #3c90ca; text-decoration: none;" t-out="object.user_id.email">sales@hitac-co.com</a></t>
     </p>
 </div>
             </field>
             <field name="report_template_ids" eval="[(4, ref('hitac_sales.action_report_hitac_saleorder'))]"/>
+            <field name="auto_delete" eval="True"/>
+        </record>
+        <record id="email_template_hitac_order_confirmed" model="mail.template">
+            <field name="name">Hitac Sales: Order Confirmed, Production Started</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">Order Confirmation {{ object.name or '' }} - {{ object.company_id.name }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent by "Confirm Order": the order is confirmed and production has started, with the sales order PDF attached</field>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #333333;">
+    <p style="margin: 0px 0px 16px 0px;">Dear <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p style="margin: 0px 0px 16px 0px;">We are pleased to confirm your order <strong t-out="object.name or ''">S00001</strong>. Production has now started, and the sales order is attached for your records.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Order Summary</td></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Order Reference</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.name"/></tr>
+        <tr t-if="object.pi_sequence"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Pro-forma Invoice No.</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.pi_number"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Total Amount</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_amount(object.amount_total, object.currency_id)"/></tr>
+    </table>
+    <p style="margin: 24px 0px 8px 0px; font-weight: bold; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid #3c90ca;">Next Steps</p>
+    <p style="margin: 0px 0px 16px 0px;">We will keep you informed throughout production and will notify you as soon as your order is completed and ready for shipment.</p>
+    <p style="margin: 0px 0px 16px 0px;">Should you have any questions, please do not hesitate to contact us; simply reply to this email.</p>
+    <p style="margin: 0px 0px 4px 0px;">Kind regards,</p>
+    <p style="margin: 0px; line-height: 1.5;">
+        <strong t-out="object.user_id.name or object.company_id.name or ''">Sales Team</strong><br/>
+        <span t-out="object.company_id.name or ''">HITAC</span>
+        <t t-if="object.user_id.email"><br/><a t-att-href="'mailto:%s' % object.user_id.email" style="color: #3c90ca; text-decoration: none;" t-out="object.user_id.email">sales@hitac-co.com</a></t>
+    </p>
+</div>
+            </field>
+            <field name="report_template_ids" eval="[(4, ref('hitac_sales.action_report_hitac_saleorder'))]"/>
+            <field name="auto_delete" eval="True"/>
+        </record>
+        <record id="email_template_hitac_shipping" model="mail.template">
+            <field name="name">Hitac Sales: Production Completed, Shipping Started</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">Order {{ object.name or '' }}: Production Completed - {{ object.company_id.name }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent by "To Shipping": production is complete and the shipping procedure has begun</field>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #333333;">
+    <p style="margin: 0px 0px 16px 0px;">Dear <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p style="margin: 0px 0px 16px 0px;">We are pleased to inform you that production of your order <strong t-out="object.name or ''">S00001</strong> has been completed, and we have begun the shipping procedure.</p>
+    <t t-if="object.vessel_name or object.carrier_name or object.bl_number or object.port_of_loading or object.port_of_discharge or object.etd_date or object.eta_date or object.incoterm_code">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Shipping Details</td></tr>
+        <tr t-if="object.vessel_name"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Vessel / Flight</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.vessel_name"/></tr>
+        <tr t-if="object.carrier_name"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Carrier / Shipping Line</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.carrier_name"/></tr>
+        <tr t-if="object.bl_number"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Bill of Lading No.</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.bl_number"/></tr>
+        <tr t-if="object.port_of_loading"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Loading</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_loading"/></tr>
+        <tr t-if="object.port_of_discharge"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Discharge</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_discharge"/></tr>
+        <tr t-if="object.etd_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Estimated Departure (ETD)</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.etd_date)"/></tr>
+        <tr t-if="object.eta_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Estimated Arrival (ETA)</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.eta_date)"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+    </table>
+    </t>
+    <p style="margin: 24px 0px 8px 0px; font-weight: bold; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid #3c90ca;">Next Steps</p>
+    <p style="margin: 0px 0px 16px 0px;">We will notify you as soon as your shipment has departed, together with the final vessel and bill of lading details.</p>
+    <p style="margin: 0px 0px 16px 0px;">Should you have any questions, please do not hesitate to contact us; simply reply to this email.</p>
+    <p style="margin: 0px 0px 4px 0px;">Kind regards,</p>
+    <p style="margin: 0px; line-height: 1.5;">
+        <strong t-out="object.user_id.name or object.company_id.name or ''">Sales Team</strong><br/>
+        <span t-out="object.company_id.name or ''">HITAC</span>
+        <t t-if="object.user_id.email"><br/><a t-att-href="'mailto:%s' % object.user_id.email" style="color: #3c90ca; text-decoration: none;" t-out="object.user_id.email">sales@hitac-co.com</a></t>
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+        <record id="email_template_hitac_departed" model="mail.template">
+            <field name="name">Hitac Sales: Order Shipped and Departed</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">Shipment Notification: Order {{ object.name or '' }} Has Departed - {{ object.company_id.name }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent by "Mark as Departed": the order has been shipped and departed</field>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #333333;">
+    <p style="margin: 0px 0px 16px 0px;">Dear <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p style="margin: 0px 0px 16px 0px;">We are pleased to inform you that your order <strong t-out="object.name or ''">S00001</strong> has been shipped and is now on its way.</p>
+    <t t-if="object.vessel_name or object.carrier_name or object.bl_number or object.port_of_loading or object.port_of_discharge or object.etd_date or object.eta_date or object.incoterm_code">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Shipment Details</td></tr>
+        <tr t-if="object.vessel_name"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Vessel / Flight</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.vessel_name"/></tr>
+        <tr t-if="object.carrier_name"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Carrier / Shipping Line</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.carrier_name"/></tr>
+        <tr t-if="object.bl_number"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Bill of Lading No.</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.bl_number"/></tr>
+        <tr t-if="object.port_of_loading"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Loading</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_loading"/></tr>
+        <tr t-if="object.port_of_discharge"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Discharge</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_discharge"/></tr>
+        <tr t-if="object.etd_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Estimated Departure (ETD)</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.etd_date)"/></tr>
+        <tr t-if="object.eta_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Estimated Arrival (ETA)</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.eta_date)"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+    </table>
+    </t>
+    <p style="margin: 0px 0px 16px 0px;">Please keep these details for tracking and customs clearance. If you need copies of any shipping documents, let us know and we will be glad to send them.</p>
+    <p style="margin: 0px 0px 16px 0px;">Should you have any questions, please do not hesitate to contact us; simply reply to this email.</p>
+    <p style="margin: 0px 0px 4px 0px;">Kind regards,</p>
+    <p style="margin: 0px; line-height: 1.5;">
+        <strong t-out="object.user_id.name or object.company_id.name or ''">Sales Team</strong><br/>
+        <span t-out="object.company_id.name or ''">HITAC</span>
+        <t t-if="object.user_id.email"><br/><a t-att-href="'mailto:%s' % object.user_id.email" style="color: #3c90ca; text-decoration: none;" t-out="object.user_id.email">sales@hitac-co.com</a></t>
+    </p>
+</div>
+            </field>
+            <field name="auto_delete" eval="True"/>
+        </record>
+        <record id="email_template_hitac_paid_thanks" model="mail.template">
+            <field name="name">Hitac Sales: Thank You (Order History)</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="subject">Thank You for Your Business - Order {{ object.name or '' }} - {{ object.company_id.name }}</field>
+            <field name="email_from">{{ (object.user_id.email_formatted or object.company_id.email_formatted or user.email_formatted) }}</field>
+            <field name="partner_to" eval="False"/>
+            <field name="use_default_to" eval="True"/>
+            <field name="description">Sent by "Mark as Paid": thanks the customer and summarises the whole order</field>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.6; color: #333333;">
+    <p style="margin: 0px 0px 16px 0px;">Dear <t t-out="object.partner_id.name or ''">Customer</t>,</p>
+    <p style="margin: 0px 0px 16px 0px;">We confirm receipt of full payment for your order <strong t-out="object.name or ''">S00001</strong>. Thank you for your trust in <t t-out="object.company_id.name or ''">HITAC</t>; it has been a pleasure serving you.</p>
+    <p style="margin: 0px 0px 16px 0px;">For your records, below is a complete summary of your order.</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Order Summary</td></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Order Reference</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.name"/></tr>
+        <tr t-if="object.pi_sequence"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Pro-forma Invoice No.</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.pi_number"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+        <tr><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Total Amount</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_amount(object.amount_total, object.currency_id)"/></tr>
+    </table>
+    <p style="margin: 24px 0px 8px 0px; font-weight: bold; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid #3c90ca;">Order Timeline</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; margin: 0px 0px 8px 0px; border: 1px solid #e5e7eb;">
+        <tr><th style="text-align: left; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Status</th><th style="text-align: right; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Date</th></tr>
+        <tr t-foreach="object.get_hitac_status_history()" t-as="step">
+            <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;" t-out="step[0]">Quotation</td>
+            <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right;" t-out="format_date(step[1])">01/01/2027</td>
+        </tr>
+    </table>
+    <p style="margin: 24px 0px 8px 0px; font-weight: bold; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid #3c90ca;">Products</p>
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; margin: 0px 0px 8px 0px; border: 1px solid #e5e7eb;">
+        <tr><th style="text-align: left; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Product</th><th style="text-align: right; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Quantity</th><th style="text-align: right; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Amount</th></tr>
+        <t t-foreach="object.order_line" t-as="line">
+            <tr t-if="not line.display_type">
+                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;" t-out="line.product_id.display_name or line.name">Oranges</td>
+                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right;"><t t-out="'%g' % line.product_uom_qty">10</t> <t t-out="line.product_uom_id.name or ''">Units</t></td>
+                <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right;" t-out="format_amount(line.price_subtotal, object.currency_id)">$ 100.00</td>
+            </tr>
+        </t>
+        <tr>
+            <td colspan="2" style="padding: 10px 12px; text-align: right; font-weight: bold;">Total</td>
+            <td style="padding: 10px 12px; text-align: right; font-weight: bold;" t-out="format_amount(object.amount_total, object.currency_id)">$ 100.00</td>
+        </tr>
+    </table>
+    <t t-if="object.invoice_ids.filtered(lambda inv: inv.state == 'posted')">
+    <p style="margin: 24px 0px 8px 0px; font-weight: bold; font-size: 15px; padding-bottom: 6px; border-bottom: 2px solid #3c90ca;">Invoices</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: collapse; margin: 0px 0px 8px 0px; border: 1px solid #e5e7eb;">
+            <tr><th style="text-align: left; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Invoice</th><th style="text-align: left; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Date</th><th style="text-align: right; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Amount</th><th style="text-align: right; padding: 8px 12px; background-color: #f5f7fa; border-bottom: 1px solid #e5e7eb; font-weight: bold;">Balance Due</th></tr>
+            <t t-foreach="object.invoice_ids" t-as="inv">
+                <tr t-if="inv.state == 'posted'">
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;" t-out="inv.name">INV/2027/0001</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb;" t-out="format_date(inv.invoice_date)">01/01/2027</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right;" t-out="format_amount(inv.amount_total, inv.currency_id)">$ 100.00</td>
+                    <td style="padding: 8px 12px; border-bottom: 1px solid #e5e7eb; text-align: right;" t-out="format_amount(inv.amount_residual, inv.currency_id)">$ 0.00</td>
+                </tr>
+            </t>
+        </table>
+    </t>
+    <t t-if="object.vessel_name or object.carrier_name or object.bl_number or object.port_of_loading or object.port_of_discharge or object.etd_date or object.eta_date or object.incoterm_code">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="width: 100%; border-collapse: separate; border: 1px solid #e5e7eb; border-radius: 6px; margin: 0px 0px 20px 0px;">
+        <tr><td colspan="2" style="background-color: #f5f7fa; padding: 10px 16px; font-weight: bold; border-bottom: 1px solid #e5e7eb; border-radius: 6px 6px 0px 0px;">Shipment Details</td></tr>
+        <tr t-if="object.vessel_name"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Vessel / Flight</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.vessel_name"/></tr>
+        <tr t-if="object.carrier_name"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Carrier / Shipping Line</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.carrier_name"/></tr>
+        <tr t-if="object.bl_number"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Bill of Lading No.</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.bl_number"/></tr>
+        <tr t-if="object.port_of_loading"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Loading</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_loading"/></tr>
+        <tr t-if="object.port_of_discharge"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Port of Discharge</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.port_of_discharge"/></tr>
+        <tr t-if="object.etd_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Estimated Departure (ETD)</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.etd_date)"/></tr>
+        <tr t-if="object.eta_date"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Estimated Arrival (ETA)</td><td style="padding: 8px 16px; vertical-align: top;" t-out="format_date(object.eta_date)"/></tr>
+        <tr t-if="object.incoterm_code"><td style="padding: 8px 16px; color: #6b7280; width: 42%; vertical-align: top;">Incoterms</td><td style="padding: 8px 16px; vertical-align: top;" t-out="object.incoterm_code"/></tr>
+    </table>
+    </t>
+    <p style="margin: 24px 0px 16px 0px;">We look forward to serving you again.</p>
+    <p style="margin: 0px 0px 4px 0px;">Kind regards,</p>
+    <p style="margin: 0px; line-height: 1.5;">
+        <strong t-out="object.user_id.name or object.company_id.name or ''">Sales Team</strong><br/>
+        <span t-out="object.company_id.name or ''">HITAC</span>
+        <t t-if="object.user_id.email"><br/><a t-att-href="'mailto:%s' % object.user_id.email" style="color: #3c90ca; text-decoration: none;" t-out="object.user_id.email">sales@hitac-co.com</a></t>
+    </p>
+</div>
+            </field>
             <field name="auto_delete" eval="True"/>
         </record>
 

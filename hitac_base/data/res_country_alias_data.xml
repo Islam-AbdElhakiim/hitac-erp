@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Seeds common alternative country names (UAE, UK, Russia, ...) so imports
+    and the country dropdown accept them. Runs on every install/upgrade but
+    only fills countries whose "Also Known As" is still empty, so changes made
+    in Contacts > Configuration > Countries are kept. Defaults live in
+    models/res_country.py (HITAC_COUNTRY_ALIASES).
+-->
+<odoo>
+    <function model="res.country" name="_hitac_seed_aliases"/>
+</odoo>

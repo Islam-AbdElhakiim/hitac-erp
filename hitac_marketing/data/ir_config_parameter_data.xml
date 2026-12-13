@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Default "Send From" / "Reply To" of new mailings (see models/mailing.py).
+     noupdate: a value changed in System Parameters survives upgrades. -->
+<odoo noupdate="1">
+    <record id="config_parameter_mailing_email" model="ir.config_parameter">
+        <field name="key">hitac_marketing.mailing_email</field>
+        <field name="value">notifications@hitac-co.com</field>
+    </record>
+</odoo>

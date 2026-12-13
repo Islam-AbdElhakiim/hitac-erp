@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Make the hidden "full accounting" groups selectable in the user
+         form (Accounting section), like the Accounting app does:
+         Invoicing < Auditor (read-only) < Accountant < Administrator. -->
+    <record id="account.group_account_readonly" model="res.groups">
+        <field name="name">Auditor (Read-only)</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="account.res_groups_privilege_accounting"/>
+        <field name="comment">Can see everything (journal entries, reports, configuration) without editing.</field>
+    </record>
+
+    <record id="account.group_account_user" model="res.groups">
+        <field name="name">Accountant</field>
+        <field name="sequence">30</field>
+        <field name="privilege_id" ref="account.res_groups_privilege_accounting"/>
+        <field name="comment">Full accounting: journal entries, reconciliation, assets, budgets, reports.</field>
+    </record>
+
+    <record id="account.group_account_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('account.group_account_user'))]"/>
+    </record>
+
+    <!-- Multi-company rules -->
+    <record id="account_asset_company_rule" model="ir.rule">
+        <field name="name">Assets: multi-company</field>
+        <field name="model_id" ref="model_account_asset"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="hitac_budget_company_rule" model="ir.rule">
+        <field name="name">Budgets: multi-company</field>
+        <field name="model_id" ref="model_hitac_budget"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="hitac_budget_line_company_rule" model="ir.rule">
+        <field name="name">Budget lines: multi-company</field>
+        <field name="model_id" ref="model_hitac_budget_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="hitac_followup_line_company_rule" model="ir.rule">
+        <field name="name">Follow-up levels: multi-company</field>
+        <field name="model_id" ref="model_hitac_followup_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

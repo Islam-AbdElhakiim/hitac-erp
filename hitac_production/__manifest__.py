@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Hitac Production',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Production batch and pallet tracking for Hitac',
     'author': 'Islam Elsayed',
     'category': 'HITAC',

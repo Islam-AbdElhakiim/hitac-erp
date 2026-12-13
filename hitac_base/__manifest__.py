@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Hitac Base',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.11.0',
     'summary': 'Controlled ERP environment for Hitac',
     'author': 'Islam Elsayed',
     'category': 'HITAC',
@@ -20,17 +20,23 @@
     'data': [
         'security/hitac_groups.xml',
         'security/ir.model.access.csv',
+        'security/res_partner_rules.xml',
         'views/menu_overrides.xml',
         'views/res_partner_views.xml',
         'views/res_users_views.xml',
         'views/report_layout_overrides.xml',
         'views/portal_branding_overrides.xml',
+        'views/mail_layout_branding.xml',
         'views/account_move_views.xml',
         'views/invoicing_menus.xml',
         'data/report_paperformat.xml',
         'report/account_invoice_report.xml',
         'views/webclient_branding.xml',
         'data/hitac_bot_data.xml',
+        'data/res_company_data.xml',
+        'data/res_country_alias_data.xml',
+        'data/res_partner_category_data.xml',
+        'data/ir_exports_data.xml',
     ],
     'assets': {
         # Loads after Odoo's own primary variables (and after every dependency's),

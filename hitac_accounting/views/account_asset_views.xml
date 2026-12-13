@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Depreciation board (account.move lines of the asset) -->
+    <record id="view_move_asset_board_list" model="ir.ui.view">
+        <field name="name">account.move.asset.board.list</field>
+        <field name="model">account.move</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state == 'draft'" decoration-info="asset_move_type != 'depreciation'">
+                <field name="date" string="Depreciation Date"/>
+                <field name="name" string="Reference"/>
+                <field name="asset_move_type" optional="hide"/>
+                <field name="company_currency_id" column_invisible="1"/>
+                <field name="asset_depreciation_amount" string="Depreciation" sum="Total"/>
+                <field name="asset_depreciated_value"/>
+                <field name="asset_remaining_value"/>
+                <field name="state" widget="badge" decoration-success="state == 'posted'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_asset_form" model="ir.ui.view">
+        <field name="name">account.asset.form</field>
+        <field name="model">account.asset</field>
+        <field name="arch" type="xml">
+            <form string="Asset">
+                <header>
+                    <button name="validate" string="Confirm" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="compute_depreciation_board" string="Compute Depreciation" type="object" invisible="state not in ('draft', 'open')"/>
+                    <button name="action_open_sell_wizard" string="Sell or Dispose" type="object" invisible="state not in ('open', 'paused')"/>
+                    <button name="action_pause" string="Pause" type="object" invisible="state != 'open'"/>
+                    <button name="action_resume" string="Resume" type="object" class="oe_highlight" invisible="state != 'paused'"/>
+                    <button name="action_save_model" string="Save as Model" type="object" invisible="state == 'model' or model_id"/>
+                    <button name="action_set_to_draft" string="Set to Draft" type="object" invisible="state not in ('open', 'cancelled') or posted_entries_count"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state not in ('draft', 'open') or posted_entries_count"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,close" invisible="state == 'model'"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_entries" type="object" class="oe_stat_button" icon="fa-bars" invisible="state == 'model'">
+                            <field name="depreciation_entries_count" string="Entries" widget="statinfo"/>
+                        </button>
+                        <button name="action_open_assets" type="object" class="oe_stat_button" icon="fa-cubes" invisible="state != 'model'">
+                            <field name="asset_count" string="Assets" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Model" bg_color="text-bg-info" invisible="state != 'model'"/>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="posted_entries_count" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Laptop" readonly="state not in ('draft', 'model')"/></h1>
+                    </div>
+                    <group>
+                        <group string="Asset Values" invisible="state == 'model'">
+                            <field name="original_value" readonly="state != 'draft'"/>
+                            <field name="acquisition_date" readonly="state != 'draft'" required="state != 'model'"/>
+                            <field name="model_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="salvage_value" readonly="state != 'draft'"/>
+                            <field name="book_value" invisible="state == 'draft'"/>
+                            <field name="value_residual" invisible="state == 'draft'"/>
+                            <field name="disposal_date" invisible="not disposal_date"/>
+                        </group>
+                        <group string="Depreciation Method">
+                            <field name="method" readonly="state not in ('draft', 'model')"/>
+                            <label for="method_number" string="Duration"/>
+                            <div class="o_row">
+                                <field name="method_number" readonly="state not in ('draft', 'model')"/>
+                                <field name="method_period" readonly="state not in ('draft', 'model')" nolabel="1"/>
+                            </div>
+                            <field name="method_progress_factor" invisible="method == 'linear'" readonly="state not in ('draft', 'model')"/>
+                            <field name="prorata_computation_type" readonly="state not in ('draft', 'model')"/>
+                            <field name="prorata_date" invisible="state == 'model'" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Accounting">
+                            <field name="account_asset_id" readonly="state not in ('draft', 'model')" required="state == 'draft'"/>
+                            <field name="account_depreciation_id" readonly="state not in ('draft', 'model')" required="state in ('draft', 'model')"/>
+                            <field name="account_depreciation_expense_id" readonly="state not in ('draft', 'model')" required="state in ('draft', 'model')"/>
+                            <field name="journal_id" readonly="state not in ('draft', 'model')" required="state in ('draft', 'model')"/>
+                            <field name="analytic_distribution" widget="analytic_distribution" groups="analytic.group_analytic_accounting"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft' and state != 'model'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Depreciation Board" name="board" invisible="state == 'model'">
+                            <field name="depreciation_move_ids" mode="list" readonly="1"
+                                   context="{'list_view_ref': 'hitac_accounting.view_move_asset_board_list'}"/>
+                        </page>
+                        <page string="Bills" name="bills" invisible="state == 'model'">
+                            <field name="original_move_line_ids" readonly="state != 'draft'"
+                                   domain="[('parent_state', '=', 'posted'), ('company_id', '=', company_id), ('account_id.account_type', 'in', ('asset_fixed', 'asset_non_current', 'asset_current')), ('debit', '>', 0)]">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="move_name"/>
+                                    <field name="partner_id"/>
+                                    <field name="account_id"/>
+                                    <field name="name"/>
+                                    <field name="balance"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_account_asset_list" model="ir.ui.view">
+        <field name="name">account.asset.list</field>
+        <field name="model">account.asset</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('close', 'cancelled')" decoration-info="state == 'draft'" sample="1">
+                <field name="name"/>
+                <field name="acquisition_date"/>
+                <field name="account_asset_id" optional="show"/>
+                <field name="method" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="original_value" sum="Total"/>
+                <field name="total_depreciated" sum="Total" optional="show"/>
+                <field name="book_value" sum="Total"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'open'" decoration-info="state == 'draft'" decoration-warning="state == 'paused'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_asset_model_list" model="ir.ui.view">
+        <field name="name">account.asset.model.list</field>
+        <field name="model">account.asset</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="method"/>
+                <field name="method_number"/>
+                <field name="method_period"/>
+                <field name="account_depreciation_expense_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_account_asset_search" model="ir.ui.view">
+        <field name="name">account.asset.search</field>
+        <field name="model">account.asset</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="account_asset_id"/>
+                <field name="model_id"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="running" string="Running" domain="[('state', '=', 'open')]"/>
+                <filter name="paused" string="On Hold" domain="[('state', '=', 'paused')]"/>
+                <filter name="closed" string="Closed" domain="[('state', '=', 'close')]"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_account" string="Asset Account" context="{'group_by': 'account_asset_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_date" string="Acquisition Date" context="{'group_by': 'acquisition_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_account_asset" model="ir.actions.act_window">
+        <field name="name">Assets</field>
+        <field name="res_model">account.asset</field>
+        <field name="view_mode">list,form,pivot</field>
+        <field name="domain">[('state', '!=', 'model')]</field>
+        <field name="context">{'search_default_running': 1, 'search_default_draft': 1, 'default_state': 'draft'}</field>
+        <field name="view_id" ref="view_account_asset_list"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a new asset</p>
+            <p>Assets are created automatically from vendor bills posted on accounts set to
+               "Automate Assets", or manually here.</p>
+        </field>
+    </record>
+
+    <record id="action_account_asset_model" model="ir.actions.act_window">
+        <field name="name">Asset Models</field>
+        <field name="res_model">account.asset</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'model')]</field>
+        <field name="context">{'default_state': 'model'}</field>
+        <field name="view_id" ref="view_account_asset_model_list"/>
+    </record>
+
+    <!-- Asset settings on the account form -->
+    <record id="view_account_form_inherit_asset" model="ir.ui.view">
+        <field name="name">account.account.form.asset</field>
+        <field name="model">account.account</field>
+        <field name="inherit_id" ref="account.view_account_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='account_type']" position="after">
+                <field name="create_asset" invisible="account_type not in ('asset_fixed', 'asset_non_current', 'asset_current')"/>
+                <field name="asset_model_id" invisible="create_asset == 'no'" options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Assets smart button on bills -->
+    <record id="view_move_form_inherit_asset" model="ir.ui.view">
+        <field name="name">account.move.form.asset</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_assets" type="object" class="oe_stat_button" icon="fa-cubes" invisible="asset_count == 0">
+                    <field name="asset_count" string="Assets" widget="statinfo"/>
+                </button>
+                <field name="asset_id" invisible="1"/>
+                <button name="action_open_asset" type="object" class="oe_stat_button" icon="fa-cube" string="Asset" invisible="not asset_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

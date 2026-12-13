@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!-- Hidden for now: active="False" archives the app's root menu, so the
+         app disappears for everyone while its data, models and security stay
+         in place. To bring it back, set active="True" and upgrade the module. -->
     <menuitem
         id="menu_hitac_logistics_root"
+        active="False"
         name="Hitac Logistics"
         sequence="40"
         groups="hitac_base.group_hitac_logistics_user"/>

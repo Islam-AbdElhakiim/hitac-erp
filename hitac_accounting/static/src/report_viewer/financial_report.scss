@@ -1,0 +1,123 @@
+.o_hitac_financial_report {
+    .o_hitac_report_page {
+        padding: 12px 16px 32px;
+        overflow: auto;
+        height: 100%;
+    }
+
+    .o_hitac_report_filters {
+        margin-bottom: 12px;
+
+        .dropdown-item.selected::before,
+        .o-dropdown-item.selected::before {
+            content: "\f00c";
+            font-family: FontAwesome;
+            margin-right: 6px;
+        }
+    }
+
+    .o_hitac_journal_list {
+        max-height: 320px;
+        overflow-y: auto;
+    }
+
+    .o_hitac_period_input {
+        width: 64px;
+    }
+
+    .o_hitac_date_label {
+        min-width: 44px;
+    }
+
+    .o_hitac_report_sheet {
+        background-color: $o-view-background-color;
+        border: 1px solid $border-color;
+        border-radius: 4px;
+        padding: 16px 20px;
+        max-width: 1400px;
+    }
+
+    .o_hitac_report_header {
+        margin-bottom: 16px;
+
+        h2 {
+            margin-bottom: 2px;
+        }
+    }
+
+    .o_hitac_report_table_wrapper.o_hitac_loading {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    .o_hitac_report_table {
+        margin-bottom: 0;
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background-color: $o-view-background-color;
+            border-bottom: 2px solid $border-color;
+            white-space: nowrap;
+        }
+
+        .o_hitac_name_col {
+            min-width: 280px;
+        }
+
+        .o_hitac_clickable {
+            cursor: pointer;
+        }
+
+        .o_hitac_open_link {
+            visibility: hidden;
+            cursor: pointer;
+            color: $link-color;
+        }
+
+        tr:hover .o_hitac_open_link {
+            visibility: visible;
+        }
+
+        .o_hitac_negative {
+            color: $danger;
+        }
+
+        .o_hitac_line_section td {
+            font-weight: bold;
+            background-color: rgba($primary, 0.06);
+        }
+
+        .o_hitac_line_group td {
+            font-weight: 600;
+        }
+
+        .o_hitac_line_total td {
+            font-weight: bold;
+            border-top: 2px solid $border-color;
+        }
+
+        .o_hitac_line_detail td {
+            font-size: 0.92em;
+            color: $text-muted;
+        }
+
+        .o_hitac_line_initial td {
+            font-style: italic;
+        }
+
+        .o_hitac_line_more td {
+            font-style: italic;
+        }
+
+        td a {
+            color: inherit;
+
+            &:hover {
+                color: $link-color;
+                text-decoration: underline;
+            }
+        }
+    }
+}
